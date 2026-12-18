@@ -13,6 +13,11 @@
       "id": "5cb674b2-e088-43d0-9a8f-d14c0c7b83a0",
       "name": "Gay",
       "type": "negative"
+    },
+    {
+      "id": "a36b4560-0e72-4063-842d-d6261f784fa1",
+      "name": "Mecburi",
+      "type": "positive"
     }
   ],
   "members": [
