@@ -3,7 +3,7 @@
   const MAX_BYTES = 50 * 1024 * 1024;
   const $ = id => document.getElementById(id);
   const token = () => localStorage.getItem("squad_score_admin_password") || "";
-  let admin = false, editing = null, publicVideos = [];
+  let admin = false, editing = null, publicVideos = [], targetVideoId = null;
 
   const headers = () => ({ "X-Admin-Password": token() });
   const status = (id, msg, type = "") => {
@@ -46,23 +46,90 @@
     el.textContent = `Depolama: ${usedText} / 9 GB (%${pct})`;
   }
 
-  function switchTab(tab) {
+  function updatePendingBadge(count) {
+    const badge = $("pendingBadge");
+    if (!badge) return;
+    if (admin && count > 0) {
+      badge.textContent = String(count);
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  }
+
+  function pauseAllVideos(except = null) {
+    document.querySelectorAll("#editGrid video, #pendingGrid video").forEach(v => {
+      if (v !== except && !v.paused) v.pause();
+    });
+  }
+
+  function switchTab(tab, pushHash = true) {
     const isEdits = tab === "edits";
     $("homeView").hidden = isEdits;
     $("editsView").hidden = !isEdits;
     $("navHome").setAttribute("aria-selected", String(!isEdits));
     $("navEdits").setAttribute("aria-selected", String(isEdits));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!isEdits) pauseAllVideos();
+    if (pushHash) {
+      const nextHash = isEdits ? "#videolar" : "";
+      if (location.hash !== nextHash) {
+        history.pushState(null, "", nextHash || (location.pathname + location.search));
+      }
+    }
+    if (!targetVideoId) window.scrollTo({ top: 0, behavior: "smooth" });
     if (isEdits) load();
   }
-  $("navHome").onclick = () => switchTab("home");
-  $("navEdits").onclick = () => switchTab("edits");
+
+  function syncFromHash() {
+    const h = location.hash || "";
+    if (h.startsWith("#videolar")) {
+      const m = h.match(/[?&]v=([0-9a-f-]{36})/i);
+      targetVideoId = m ? m[1] : null;
+      switchTab("edits", false);
+    } else {
+      targetVideoId = null;
+      switchTab("home", false);
+    }
+  }
+
+  $("navHome").onclick = () => { targetVideoId = null; switchTab("home", true); };
+  $("navEdits").onclick = () => { targetVideoId = null; switchTab("edits", true); };
+  window.addEventListener("hashchange", syncFromHash);
+  window.addEventListener("popstate", syncFromHash);
 
   async function api(path = "", opts = {}) {
     const r = await fetch(base + path, { ...opts, headers: { ...headers(), ...opts.headers } });
     const d = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(d.error || "İşlem başarısız.");
     return d;
+  }
+
+  function uploadVideoWithProgress(file, title, description) {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open("POST", base);
+      xhr.setRequestHeader("X-Admin-Password", token());
+      xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+      xhr.setRequestHeader("X-Edit-Title", encodeURIComponent(title));
+      xhr.setRequestHeader("X-Edit-Description", encodeURIComponent(description));
+
+      xhr.upload.onprogress = e => {
+        if (e.lengthComputable) {
+          const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
+          status("editStatus", pct < 100 ? `Yükleniyor... %${pct}` : "Kaydediliyor, neredeyse bitti...");
+        }
+      };
+
+      xhr.onload = () => {
+        let d = {};
+        try { d = JSON.parse(xhr.responseText); } catch {}
+        if (xhr.status >= 200 && xhr.status < 300) resolve(d);
+        else reject(new Error(d.error || `Yükleme başarısız (HTTP ${xhr.status}).`));
+      };
+
+      xhr.onerror = () => reject(new Error("Bağlantı hatası. Tekrar dene."));
+      xhr.send(file);
+    });
   }
 
   function button(label, fn, cls = "") {
@@ -72,6 +139,17 @@
     if (cls) b.className = cls;
     b.onclick = fn;
     return b;
+  }
+
+  function focusTargetVideo() {
+    if (!targetVideoId) return;
+    const card = document.querySelector(`.edit-card[data-video-id="${targetVideoId}"]`);
+    if (card) {
+      card.scrollIntoView({ behavior: "smooth", block: "center" });
+      card.classList.add("highlight");
+      setTimeout(() => card.classList.remove("highlight"), 2600);
+      targetVideoId = null;
+    }
   }
 
   function render(videos, host, state) {
@@ -86,12 +164,14 @@
     for (const v of videos) {
       const card = document.createElement("article");
       card.className = "edit-card";
+      card.dataset.videoId = v.id;
 
       const video = document.createElement("video");
       video.controls = true;
       video.preload = "metadata";
       video.playsInline = true;
       video.src = base + "/" + state + "/" + v.id;
+      video.addEventListener("play", () => pauseAllVideos(video));
 
       const info = document.createElement("div");
       info.className = "edit-info";
@@ -138,6 +218,19 @@
           }
         };
         actions.append(likeBtn);
+
+        const shareBtn = button("🔗", async () => {
+          const shareUrl = `${location.origin}${location.pathname}#videolar?v=${v.id}`;
+          try {
+            await navigator.clipboard.writeText(shareUrl);
+            shareBtn.textContent = "✓";
+            setTimeout(() => { shareBtn.textContent = "🔗"; }, 1400);
+          } catch {
+            prompt("Video bağlantısı:", shareUrl);
+          }
+        });
+        shareBtn.title = "Video linkini kopyala";
+        actions.append(shareBtn);
       }
 
       const link = document.createElement("a");
@@ -168,20 +261,30 @@
       card.append(video, info);
       host.append(card);
     }
+
+    if (state === "public") focusTargetVideo();
   }
 
   function filterPublicVideos() {
     const q = ($("videoSearch")?.value || "").trim().toLocaleLowerCase("tr");
-    const list = q
+    const sortMode = $("videoSort")?.value || "newest";
+    let list = q
       ? publicVideos.filter(v =>
           String(v.title || "").toLocaleLowerCase("tr").includes(q) ||
           String(v.description || "").toLocaleLowerCase("tr").includes(q)
         )
-      : publicVideos;
+      : [...publicVideos];
+
+    if (sortMode === "likes") {
+      list.sort((a, b) => (b.likes || 0) - (a.likes || 0) || String(b.created || "").localeCompare(String(a.created || "")));
+    } else {
+      list.sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
+    }
     render(list, $("editGrid"), "public");
   }
 
   $("videoSearch")?.addEventListener("input", filterPublicVideos);
+  $("videoSort")?.addEventListener("change", filterPublicVideos);
 
   async function act(state, id, method, suffix = "") {
     try {
@@ -202,7 +305,11 @@
       $("pendingArea").hidden = !admin;
       if (admin) {
         const p = await api("/pending");
-        render(p.videos || [], $("pendingGrid"), "pending");
+        const pendingList = p.videos || [];
+        updatePendingBadge(pendingList.length);
+        render(pendingList, $("pendingGrid"), "pending");
+      } else {
+        updatePendingBadge(0);
       }
       status("galleryStatus", "");
     } catch (e) {
@@ -226,7 +333,7 @@
     e.preventDefault();
     const submit = $("editForm").querySelector('[type=submit]');
     submit.disabled = true;
-    status("editStatus", "Yükleniyor, lütfen bekle...");
+    status("editStatus", "Başlatılıyor...");
     try {
       if (editing) {
         await api("/" + editing.state + "/" + editing.v.id, {
@@ -240,15 +347,7 @@
         const file = $("editFile").files[0];
         if (!file) throw Error("Bir video dosyası seç.");
         if (file.size > MAX_BYTES) throw Error("Video 50 MB sınırını aşıyor.");
-        const d = await api("", {
-          method: "POST",
-          headers: {
-            "Content-Type": file.type || "video/mp4",
-            "X-Edit-Title": encodeURIComponent($("editTitle").value.trim()),
-            "X-Edit-Description": encodeURIComponent($("editDesc").value.trim())
-          },
-          body: file
-        });
+        const d = await uploadVideoWithProgress(file, $("editTitle").value.trim(), $("editDesc").value.trim());
         reset();
         status("galleryStatus", d.pending ? "Gönderildi; yönetici onayı bekleniyor." : "Video yayınlandı ✓", "ok");
       }
@@ -264,5 +363,6 @@
 
   document.getElementById("connect").addEventListener("click", () => setTimeout(load, 50));
   document.getElementById("disconnect").addEventListener("click", () => setTimeout(load, 50));
+  syncFromHash();
   load();
 })();
