@@ -1,5 +1,6 @@
 (() => {
   const base = "https://squad-admin.ayazinlikocer.workers.dev/api/edits";
+  const MAX_BYTES = 50 * 1024 * 1024;
   const $ = id => document.getElementById(id);
   const token = () => localStorage.getItem("squad_score_admin_password") || "";
   let admin = false, editing = null;
@@ -11,7 +12,6 @@
     el.className = "status " + type;
   };
 
-  // Sekme geçişi (Ana sayfa / Editler)
   function switchTab(tab) {
     const isEdits = tab === "edits";
     $("homeView").hidden = isEdits;
@@ -153,11 +153,18 @@
         reset();
         status("galleryStatus", "Video güncellendi ✓", "ok");
       } else {
-        const f = new FormData();
-        f.append("title", $("editTitle").value);
-        f.append("description", $("editDesc").value);
-        f.append("video", $("editFile").files[0]);
-        const d = await api("", { method: "POST", body: f });
+        const file = $("editFile").files[0];
+        if (!file) throw Error("Bir video dosyası seç.");
+        if (file.size > MAX_BYTES) throw Error("Video 50 MB sınırını aşıyor.");
+        const d = await api("", {
+          method: "POST",
+          headers: {
+            "Content-Type": file.type || "video/mp4",
+            "X-Edit-Title": encodeURIComponent($("editTitle").value.trim()),
+            "X-Edit-Description": encodeURIComponent($("editDesc").value.trim())
+          },
+          body: file
+        });
         reset();
         status("galleryStatus", d.pending ? "Gönderildi; yönetici onayı bekleniyor." : "Video yayınlandı ✓", "ok");
       }
