@@ -37,7 +37,7 @@
 html, body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   background: var(--bg);
   color: var(--ink);
   font-family: "Inter", system-ui, -apple-system, sans-serif;
@@ -414,8 +414,22 @@ details.member[open] .member-head { margin-bottom: 0.8rem; }
   display: block;
 }
 
-/* Yönetici Paneli */
+/* Yönetici Paneli Modalı */
 .admin { border-color: rgba(255, 176, 46, 0.35); }
+.admin-modal-box {
+  width: min(560px, 100%);
+  border-color: rgba(255, 176, 46, 0.35);
+}
+.admin-modal-body {
+  padding: 1.25rem;
+  max-height: 78vh;
+  overflow-y: auto;
+}
+.admin-active-btn {
+  border-color: rgba(255, 176, 46, 0.55) !important;
+  color: var(--accent) !important;
+  background: var(--accent-dim) !important;
+}
 .admin-section { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
 .category-admin {
   display: flex;
@@ -501,43 +515,6 @@ footer {
       </div>
     </div>
 
-    <section class="panel admin hidden" id="adminPanel">
-      <span class="tag">YÖNETİCİ PANELİ</span>
-      <div id="authBox">
-        <p class="muted">Düzenleme yapmak, PP eklemek ve video onaylamak için yönetici şifresini gir.</p>
-        <input class="field" type="password" id="token" placeholder="Ortak yönetici şifresi" autocomplete="current-password">
-        <button class="primary" id="connect">Panele gir</button>
-        <p id="authStatus" class="status"></p>
-      </div>
-      <div id="editor" class="hidden">
-        <div class="admin-section">
-          <strong>Üye ekle</strong>
-          <div class="toolbar" style="margin-top:.65rem">
-            <input class="field" id="newMember" placeholder="Üye adı">
-            <button class="primary" id="addMember">Üye ekle</button>
-          </div>
-        </div>
-        <div class="admin-section">
-          <strong>Yeni kategori</strong>
-          <p class="muted">Örn. Takım çalışması, Sadakat, Kurallara uyum.</p>
-          <div class="toolbar">
-            <input class="field" id="newCategory" placeholder="Kategori adı">
-            <select class="field" id="newCategoryType" aria-label="Kategori puan türü">
-              <option value="positive">Pozitif (+ toplam puan)</option>
-              <option value="negative">Negatif (− toplam puan)</option>
-            </select>
-            <button class="primary" id="addCategory">Kategori ekle</button>
-          </div>
-          <div id="categoryAdmin"></div>
-        </div>
-        <div class="admin-section">
-          <button class="primary" id="save">Değişiklikleri kaydet</button>
-          <button id="disconnect">Bağlantıyı kes</button>
-          <p id="saveStatus" class="status"></p>
-        </div>
-      </div>
-    </section>
-
     <section class="panel">
       <span class="tag">ÜYELER</span>
       <div class="toolbar">
@@ -605,6 +582,51 @@ footer {
       <button type="button" id="ppModalClose" class="small">✕ Kapat</button>
     </div>
     <div id="ppModalBody" class="pp-modal-body"></div>
+  </div>
+</div>
+
+<!-- Yönetici Paneli Modalı -->
+<div id="adminPanel" class="pp-modal hidden" role="dialog" aria-modal="true" aria-label="Yönetici Paneli">
+  <div class="pp-modal-box admin-modal-box">
+    <div class="pp-modal-head">
+      <span class="tag" style="margin:0">YÖNETİCİ PANELİ</span>
+      <button type="button" id="adminModalClose" class="small">✕ Kapat</button>
+    </div>
+    <div class="admin-modal-body">
+      <div id="authBox">
+        <p class="muted" style="margin-top:0">Düzenleme yapmak, PP eklemek ve video onaylamak için yönetici şifresini gir.</p>
+        <input class="field" type="password" id="token" placeholder="Ortak yönetici şifresi" autocomplete="current-password">
+        <button class="primary" id="connect">Panele gir</button>
+        <p id="authStatus" class="status"></p>
+      </div>
+      <div id="editor" class="hidden">
+        <div class="admin-section" style="border-top:0;padding-top:0;margin-top:0">
+          <strong>Üye ekle</strong>
+          <div class="toolbar" style="margin-top:.65rem">
+            <input class="field" id="newMember" placeholder="Üye adı">
+            <button class="primary" id="addMember">Üye ekle</button>
+          </div>
+        </div>
+        <div class="admin-section">
+          <strong>Yeni kategori</strong>
+          <p class="muted">Örn. Takım çalışması, Sadakat, Kurallara uyum.</p>
+          <div class="toolbar">
+            <input class="field" id="newCategory" placeholder="Kategori adı">
+            <select class="field" id="newCategoryType" aria-label="Kategori puan türü">
+              <option value="positive">Pozitif (+ toplam puan)</option>
+              <option value="negative">Negatif (− toplam puan)</option>
+            </select>
+            <button class="primary" id="addCategory">Kategori ekle</button>
+          </div>
+          <div id="categoryAdmin"></div>
+        </div>
+        <div class="admin-section">
+          <button class="primary" id="save">Değişiklikleri kaydet</button>
+          <button id="disconnect">Bağlantıyı kes</button>
+          <p id="saveStatus" class="status"></p>
+        </div>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -694,7 +716,7 @@ function closePpModal() {
 }
 $("ppModalClose").onclick = closePpModal;
 $("ppModal").onclick = e => { if (e.target === $("ppModal")) closePpModal(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") closePpModal(); });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closePpModal(); closeAdminModal(); } });
 
 async function loadData() {
   try {
@@ -830,21 +852,24 @@ function renderCategories() {
 
 $("search").addEventListener("input", render);
 $("sort").addEventListener("change", render);
+function openAdminModal() {
+  $("adminPanel").classList.remove("hidden");
+  if (!isAdmin) setTimeout(() => $("token").focus(), 40);
+}
+function closeAdminModal() {
+  $("adminPanel").classList.add("hidden");
+}
 $("adminTrigger").onclick = () => {
-  if (location.hash) history.pushState(null, "", location.pathname + location.search);
-  $("homeView").hidden = false;
-  $("editsView").hidden = true;
-  $("navHome").setAttribute("aria-selected", "true");
-  $("navEdits").setAttribute("aria-selected", "false");
-  $("adminPanel").classList.toggle("hidden");
-  if (!$("adminPanel").classList.contains("hidden")) {
-    $("adminPanel").scrollIntoView({ behavior: "smooth", block: "center" });
-  }
+  if ($("adminPanel").classList.contains("hidden")) openAdminModal();
+  else closeAdminModal();
 };
+$("adminModalClose").onclick = closeAdminModal;
+$("adminPanel").onclick = e => { if (e.target === $("adminPanel")) closeAdminModal(); };
 
 function showEditor(password) {
   localStorage.setItem(TOKEN_KEY, password);
   isAdmin = true;
+  $("adminTrigger").classList.add("admin-active-btn");
   $("authBox").classList.add("hidden");
   $("editor").classList.remove("hidden");
   setStatus("authStatus", "");
@@ -912,6 +937,7 @@ $("disconnect").onclick = () => {
   if (dirty && !confirm("Kaydedilmemiş değişiklikler kaybolabilir. Bağlantı kesilsin mi?")) return;
   localStorage.removeItem(TOKEN_KEY);
   isAdmin = false;
+  $("adminTrigger").classList.remove("admin-active-btn");
   $("authBox").classList.remove("hidden");
   $("editor").classList.add("hidden");
   $("token").value = "";
