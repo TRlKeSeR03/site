@@ -1,21 +1,22 @@
 <!DOCTYPE html>
 <html lang="tr">
 <head>
-<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>squad // saygınlık</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
 :root {
-  --bg: #090b0f;
-  --panel: rgba(20, 24, 31, 0.82);
-  --panel-solid: #14181f;
-  --border: rgba(255, 255, 255, 0.09);
-  --border-strong: rgba(255, 255, 255, 0.16);
-  --ink: #f1efe9;
-  --muted: #949ba6;
-  --amber: #ffb02e;
-  --amber-soft: rgba(255, 176, 46, 0.14);
+  --bg: #08090c;
+  --surface: #111319;
+  --surface-2: #181b24;
+  --border: rgba(255, 255, 255, 0.08);
+  --border-hover: rgba(255, 255, 255, 0.16);
+  --ink: #f4f4f6;
+  --muted: #8b92a2;
+  --accent: #ffb02e;
+  --accent-dim: rgba(255, 176, 46, 0.14);
   --green: #3ddc84;
   --red: #f05d5e;
   --radius: 14px;
@@ -28,67 +29,99 @@ html, body {
   overflow-x: hidden;
   background: var(--bg);
   color: var(--ink);
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-family: "Inter", system-ui, -apple-system, sans-serif;
   -webkit-font-smoothing: antialiased;
 }
-body {
-  min-height: 100vh;
-  background:
-    radial-gradient(ellipse 900px 520px at 50% -10%, rgba(255, 176, 46, 0.09), transparent 65%),
-    var(--bg);
-  padding: 0 1rem 3.5rem;
-}
-
+body { min-height: 100vh; display: flex; flex-direction: column; }
 .mono { font-family: "JetBrains Mono", monospace; }
-.wrap { max-width: 920px; margin: 0 auto; }
+.hidden { display: none !important; }
 
-/* Üst Yüzen Menü */
-.site-nav {
+/* Üst Sabit Navbar */
+.navbar {
   position: sticky;
-  top: 0.85rem;
-  z-index: 50;
+  top: 0;
+  z-index: 100;
+  background: rgba(8, 9, 12, 0.78);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid var(--border);
+}
+.navbar-inner {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 0.7rem 1.25rem;
   display: flex;
-  justify-content: center;
-  gap: 0.45rem;
-  width: fit-content;
-  margin: 0.85rem auto 1rem;
-  padding: 0.35rem;
-  background: rgba(13, 16, 22, 0.72);
-  border: 1px solid var(--border-strong);
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+.brand {
+  font: 700 1.05rem "JetBrains Mono", monospace;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  white-space: nowrap;
+}
+.brand span { color: var(--accent); }
+
+.site-nav {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  padding: 0.25rem;
   border-radius: 999px;
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45);
 }
 .site-nav button {
   border: 0;
   background: transparent;
   color: var(--muted);
-  padding: 0.55rem 1.15rem;
+  padding: 0.45rem 1rem;
   border-radius: 999px;
-  font: 600 0.82rem "JetBrains Mono", monospace;
-  transition: background 0.2s ease, color 0.2s ease, transform 0.15s ease;
+  font: 500 0.82rem "Inter", sans-serif;
+  cursor: pointer;
+  transition: all 0.18s ease;
 }
-.site-nav button:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.06);
-}
+.site-nav button:hover { color: var(--ink); }
 .site-nav button[aria-selected="true"] {
-  background: var(--amber);
-  color: #161003;
-  box-shadow: 0 4px 16px rgba(255, 176, 46, 0.3);
+  background: var(--accent);
+  color: #140f03;
+  font-weight: 600;
 }
 
-/* YKS Hero Alanı */
+/* Genel Butonlar */
+.btn, button {
+  cursor: pointer;
+  font: 500 0.82rem "Inter", sans-serif;
+  border: 1px solid var(--border-hover);
+  border-radius: 10px;
+  padding: 0.55rem 0.9rem;
+  background: var(--surface-2);
+  color: var(--ink);
+  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease;
+}
+button:hover, .btn:hover { border-color: var(--accent); color: var(--accent); }
+button:active { transform: scale(0.98); }
+.primary {
+  background: var(--accent);
+  color: #140f03;
+  border-color: var(--accent);
+  font-weight: 600;
+}
+.primary:hover { background: #ffc04d; color: #140f03; border-color: #ffc04d; }
+.small { font-size: 0.75rem; padding: 0.38rem 0.65rem; }
+
+/* YKS Hero (Modern & Minimal) */
 .yks-hero {
   position: relative;
-  width: 100vw;
-  min-height: min(76svh, 740px);
-  margin: -4.4rem calc(50% - 50vw) 2.2rem;
-  padding-top: 4.5rem;
-  overflow: hidden;
+  width: 100%;
+  min-height: min(68svh, 620px);
   display: grid;
   place-items: center;
+  overflow: hidden;
   isolation: isolate;
   background: #050608;
   border-bottom: 1px solid var(--border);
@@ -101,168 +134,145 @@ body {
   object-fit: cover;
   object-position: center 44%;
   z-index: -2;
-  filter: brightness(0.56) contrast(1.08);
+  filter: brightness(0.48) contrast(1.08);
 }
 .yks-hero:before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background:
-    linear-gradient(180deg, rgba(9, 11, 15, 0.55) 0%, rgba(9, 11, 15, 0.15) 45%, var(--bg) 100%),
-    radial-gradient(ellipse at center, transparent 25%, rgba(0, 0, 0, 0.45) 100%);
+  background: linear-gradient(180deg, rgba(8, 9, 12, 0.3) 0%, rgba(8, 9, 12, 0.2) 55%, var(--bg) 100%);
 }
 .yks-hero-content {
-  width: min(1040px, 92%);
-  padding: 2.5rem 1rem 3rem;
+  width: min(960px, 92%);
+  padding: 3rem 1rem;
   text-align: center;
-  animation: yksEnter 1s cubic-bezier(0.2, 0.75, 0.25, 1) both;
+  animation: fadeUp 0.8s ease both;
 }
 .yks-kicker {
-  font: 500 0.72rem "JetBrains Mono", monospace;
-  letter-spacing: 0.36em;
-  color: rgba(255, 255, 255, 0.78);
-  margin: 0 0 1rem;
-  text-transform: uppercase;
+  display: inline-block;
+  font: 500 0.7rem "JetBrains Mono", monospace;
+  letter-spacing: 0.25em;
+  color: rgba(255, 255, 255, 0.8);
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  padding: 0.3rem 0.8rem;
+  border-radius: 999px;
+  margin: 0 0 1.25rem;
 }
 .yks-name {
-  font: 700 clamp(2rem, 6.8vw, 5.4rem)/1.05 "JetBrains Mono", monospace;
-  letter-spacing: -0.055em;
+  font: 700 clamp(2rem, 6vw, 4.6rem)/1.05 "JetBrains Mono", monospace;
+  letter-spacing: -0.045em;
   color: #fff;
-  margin: 0 auto;
+  margin: 0 auto 1.6rem;
   text-wrap: balance;
-  text-shadow: 0 4px 30px rgba(0, 0, 0, 0.85);
-}
-.yks-rule {
-  width: clamp(90px, 16vw, 180px);
-  height: 1px;
-  margin: 1.5rem auto 1.15rem;
-  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.85), transparent);
-}
-.yks-label {
-  font: 500 clamp(0.78rem, 1.8vw, 1rem) "JetBrains Mono", monospace;
-  letter-spacing: 0.38em;
-  color: rgba(255, 255, 255, 0.92);
-  margin: 0 0 1.2rem;
+  text-shadow: 0 6px 32px rgba(0, 0, 0, 0.75);
 }
 .yks-countdown {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 120px));
+  grid-template-columns: repeat(4, minmax(0, 112px));
   justify-content: center;
-  gap: clamp(0.5rem, 1.8vw, 1rem);
+  gap: 0.75rem;
 }
 .yks-time {
-  padding: 0.9rem 0.5rem 0.75rem;
-  background: rgba(9, 12, 18, 0.55);
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  border-radius: 12px;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.28);
+  padding: 0.9rem 0.5rem;
+  background: rgba(12, 14, 20, 0.6);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 14px;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
 }
 .yks-time strong {
   display: block;
-  font: 700 clamp(1.45rem, 3.8vw, 2.5rem)/1.1 "JetBrains Mono", monospace;
+  font: 700 clamp(1.5rem, 3.5vw, 2.3rem)/1.1 "JetBrains Mono", monospace;
   color: #fff;
   font-variant-numeric: tabular-nums;
 }
 .yks-time span {
   display: block;
-  margin-top: 0.4rem;
+  margin-top: 0.35rem;
   font: 500 0.62rem "JetBrains Mono", monospace;
   letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.7);
+  color: rgba(255, 255, 255, 0.65);
 }
 .yks-note {
-  font: 500 0.7rem "JetBrains Mono", monospace;
-  color: rgba(255, 255, 255, 0.68);
-  margin: 1.25rem 0 0;
+  font: 500 0.72rem "JetBrains Mono", monospace;
+  color: rgba(255, 255, 255, 0.62);
+  margin: 1.35rem 0 0;
   letter-spacing: 0.08em;
 }
 
-/* Başlık ve Butonlar */
-.top {
+/* Ana İçerik Kapsayıcısı */
+.wrap {
+  width: 100%;
+  max-width: 1040px;
+  margin: 2rem auto 0;
+  padding: 0 1.25rem 3rem;
+  flex: 1;
+}
+.section-head {
   display: flex;
   justify-content: space-between;
-  align-items: center;
+  align-items: flex-end;
   gap: 1rem;
   margin-bottom: 1.25rem;
+  flex-wrap: wrap;
 }
-.boot { font-size: 0.76rem; color: var(--muted); margin-bottom: 0.35rem; }
-.path, .cursor { color: var(--amber); }
-h1 { font: 700 1.65rem "JetBrains Mono", monospace; margin: 0; letter-spacing: -0.03em; }
-.sub { font-size: 0.86rem; color: var(--muted); margin: 0.35rem 0 0; }
+.section-head h1, .section-head h2 {
+  margin: 0;
+  font: 700 1.5rem "JetBrains Mono", monospace;
+  letter-spacing: -0.03em;
+}
+.sub { font-size: 0.86rem; color: var(--muted); margin: 0.3rem 0 0; }
 
-.btn, button {
-  cursor: pointer;
-  font: 500 0.8rem "JetBrains Mono", monospace;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
-  padding: 0.62rem 0.9rem;
-  background: #1a1f28;
-  color: var(--ink);
-  transition: border-color 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.12s ease;
-}
-button:hover, .btn:hover { border-color: var(--amber); color: var(--amber); }
-button:active { transform: scale(0.98); }
-.primary {
-  background: var(--amber);
-  color: #161003;
-  border-color: var(--amber);
-  font-weight: 700;
-}
-.primary:hover { background: #ffc04d; color: #161003; border-color: #ffc04d; }
-
-/* Paneller ve Form Elemanları */
+/* Paneller */
 .panel {
-  background: var(--panel);
+  background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
-  padding: 1.25rem;
-  margin-bottom: 1.15rem;
-  box-shadow: 0 12px 34px rgba(0, 0, 0, 0.28);
+  padding: 1.35rem;
+  margin-bottom: 1.25rem;
 }
 .tag {
   display: inline-block;
-  font: 600 0.68rem "JetBrains Mono", monospace;
+  font: 600 0.66rem "JetBrains Mono", monospace;
   letter-spacing: 0.12em;
-  color: var(--amber);
-  background: var(--amber-soft);
-  border: 1px solid rgba(255, 176, 46, 0.28);
-  padding: 0.26rem 0.6rem;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 0.25rem 0.6rem;
   border-radius: 6px;
   margin-bottom: 0.9rem;
 }
-.toolbar { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 1rem; }
+.toolbar { display: flex; gap: 0.65rem; flex-wrap: wrap; margin-bottom: 1rem; }
 .field {
   width: 100%;
-  background: #0d1016;
-  border: 1px solid var(--border-strong);
-  border-radius: 9px;
+  background: var(--bg);
+  border: 1px solid var(--border-hover);
+  border-radius: 10px;
   color: var(--ink);
-  padding: 0.72rem 0.85rem;
-  font: 0.86rem system-ui;
+  padding: 0.68rem 0.85rem;
+  font: 0.86rem "Inter", sans-serif;
   margin-bottom: 0.6rem;
   transition: border-color 0.18s ease, box-shadow 0.18s ease;
 }
 .field:focus {
   outline: none;
-  border-color: var(--amber);
-  box-shadow: 0 0 0 3px rgba(255, 176, 46, 0.15);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px var(--accent-dim);
 }
-.toolbar .field { flex: 1; min-width: 170px; margin: 0; }
+.toolbar .field { flex: 1; min-width: 180px; margin: 0; }
 
 /* Üye Kartları */
 .member {
   border: 1px solid var(--border);
-  background: rgba(13, 16, 22, 0.85);
-  border-radius: 11px;
-  padding: 0.95rem 1rem;
-  margin-top: 0.7rem;
-  transition: border-color 0.2s ease, background 0.2s ease;
+  background: rgba(255, 255, 255, 0.015);
+  border-radius: 12px;
+  padding: 0.9rem 1.05rem;
+  margin-top: 0.65rem;
+  transition: border-color 0.18s ease, background 0.18s ease;
 }
-.member:hover { border-color: var(--border-strong); }
-.member[open] { border-color: rgba(255, 176, 46, 0.35); background: #10141c; }
+.member:hover { border-color: var(--border-hover); }
+.member[open] { border-color: rgba(255, 176, 46, 0.35); background: var(--surface-2); }
 .member-head {
   display: flex;
   justify-content: space-between;
@@ -272,56 +282,40 @@ button:active { transform: scale(0.98); }
   cursor: pointer;
 }
 .member-head::-webkit-details-marker { display: none; }
-details.member[open] .member-head { margin-bottom: 0.75rem; }
+details.member[open] .member-head { margin-bottom: 0.8rem; }
 .member-summary { display: flex; align-items: center; gap: 0.65rem; flex: 1; min-width: 0; }
-.member-chevron {
-  display: inline-block;
-  font-size: 0.72rem;
-  color: var(--muted);
-  transition: transform 0.18s ease, color 0.18s ease;
-}
-.member[open] .member-chevron { transform: rotate(90deg); color: var(--amber); }
-.member-name { font-weight: 700; font-size: 0.96rem; overflow-wrap: anywhere; }
+.member-chevron { font-size: 0.7rem; color: var(--muted); transition: transform 0.18s ease, color 0.18s ease; }
+.member[open] .member-chevron { transform: rotate(90deg); color: var(--accent); }
+.member-name { font-weight: 600; font-size: 0.95rem; overflow-wrap: anywhere; }
 .member-total {
   font: 700 0.78rem "JetBrains Mono", monospace;
-  color: var(--amber);
-  background: var(--amber-soft);
-  padding: 0.3rem 0.6rem;
-  border-radius: 6px;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 0.3rem 0.65rem;
+  border-radius: 8px;
   white-space: nowrap;
 }
-.member-details { padding-top: 0.15rem; }
+.right { display: flex; gap: 0.5rem; align-items: center; }
 
 .category-row {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0.75rem;
-  padding: 0.7rem 0;
+  padding: 0.65rem 0;
   border-top: 1px solid var(--border);
 }
 .category-name { font-size: 0.88rem; overflow-wrap: anywhere; }
-.category-kind {
-  font: 0.66rem "JetBrains Mono", monospace;
-  color: var(--muted);
-  margin-left: 0.45rem;
-}
+.category-kind { font: 0.68rem "JetBrains Mono", monospace; color: var(--muted); margin-left: 0.45rem; }
 .controls { display: flex; align-items: center; gap: 0.45rem; }
-.controls button {
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  font-size: 1.1rem;
-  display: grid;
-  place-items: center;
-}
+.controls button { width: 34px; height: 34px; padding: 0; font-size: 1.05rem; display: grid; place-items: center; }
 .minus { color: #ff8d8d; }
 .plus { color: var(--green); }
-.value { min-width: 28px; text-align: center; font: 700 0.92rem "JetBrains Mono", monospace; }
+.value { min-width: 28px; text-align: center; font: 700 0.9rem "JetBrains Mono", monospace; }
 
-/* Yönetici Paneli & Durumlar */
+/* Yönetici Paneli */
 .admin { border-color: rgba(255, 176, 46, 0.35); }
-.admin-section { border-top: 1px solid var(--border); padding-top: 0.9rem; margin-top: 0.9rem; }
+.admin-section { border-top: 1px solid var(--border); padding-top: 1rem; margin-top: 1rem; }
 .category-admin {
   display: flex;
   align-items: center;
@@ -331,131 +325,365 @@ details.member[open] .member-head { margin-bottom: 0.75rem; }
   border-bottom: 1px solid var(--border);
   font-size: 0.84rem;
 }
-.category-admin button { padding: 0.38rem 0.6rem; color: #ff8d8d; }
-.empty, .muted { color: var(--muted); font-size: 0.84rem; }
-.status { font-size: 0.78rem; min-height: 1.1em; color: var(--muted); margin: 0.55rem 0 0; }
+.category-admin button { padding: 0.35rem 0.6rem; color: #ff8d8d; }
+
+.empty, .muted { color: var(--muted); font-size: 0.85rem; }
+.status { font-size: 0.8rem; min-height: 1.1em; color: var(--muted); margin: 0.6rem 0 0; }
 .status.ok { color: var(--green); }
 .status.err { color: var(--red); }
-.right { display: flex; gap: 0.5rem; align-items: center; }
-.small { font-size: 0.72rem; padding: 0.42rem 0.6rem; }
-.hidden { display: none !important; }
 
 footer {
   text-align: center;
   color: var(--muted);
-  font: 0.7rem "JetBrains Mono", monospace;
-  margin-top: 2rem;
-  opacity: 0.8;
+  font: 0.72rem "JetBrains Mono", monospace;
+  padding: 1.5rem 1rem 2rem;
+  border-top: 1px solid var(--border);
 }
 
-@keyframes yksEnter {
-  from { opacity: 0; transform: translateY(20px); filter: blur(6px); }
-  to { opacity: 1; transform: translateY(0); filter: blur(0); }
-}
-@media (prefers-reduced-motion: reduce) {
-  .yks-hero-content { animation: none; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
 }
 
-/* Tablet */
-@media (max-width: 820px) {
-  .wrap { max-width: 100%; }
+/* Mobil & Tablet Uyumu */
+@media (max-width: 680px) {
+  .navbar-inner { flex-wrap: wrap; padding: 0.65rem 0.9rem; gap: 0.65rem; }
+  .site-nav { order: 3; width: 100%; justify-content: center; }
+  .site-nav button { flex: 1; text-align: center; }
+  .wrap { padding: 0 0.9rem 2.5rem; margin-top: 1.4rem; }
   .panel { padding: 1rem; }
-}
-
-/* Mobil */
-@media (max-width: 580px) {
-  body { padding: 0 0.75rem 2.5rem; }
-  .site-nav { top: 0.6rem; width: calc(100% - 0.5rem); max-width: 340px; }
-  .site-nav button { flex: 1; padding: 0.55rem 0.75rem; font-size: 0.78rem; }
-  .yks-hero { min-height: 70svh; margin-bottom: 1.5rem; }
-  .yks-hero-content { padding: 1.8rem 0.25rem 2.4rem; }
-  .yks-kicker { letter-spacing: 0.2em; font-size: 0.62rem; }
-  .yks-label { letter-spacing: 0.25em; }
-  .yks-countdown { grid-template-columns: repeat(4, 1fr); gap: 0.4rem; }
+  .yks-hero { min-height: 58svh; }
+  .yks-countdown { grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
   .yks-time { padding: 0.65rem 0.25rem; border-radius: 10px; }
-  .yks-time span { font-size: 0.52rem; letter-spacing: 0.06em; }
-  .top { flex-direction: column; align-items: flex-start; gap: 0.75rem; }
-  #adminTrigger { width: 100%; }
+  .yks-time span { font-size: 0.54rem; letter-spacing: 0.05em; }
   .member-head { flex-wrap: wrap; }
 }
 </style>
 <link rel="stylesheet" href="assets/edits.css">
 </head>
 <body>
-<div class="wrap">
- <nav class="site-nav" aria-label="Site bölümleri"><button id="navHome" aria-selected="true">⌂ Ana sayfa</button><button id="navEdits" aria-selected="false">▶ Editler</button></nav>
- <main id="homeView">
- <section class="yks-hero" aria-label="YKS 2027 geri sayımı">
-  <video autoplay muted loop playsinline preload="metadata" aria-hidden="true">
-   <source src="assets/yks-background.mp4" type="video/mp4">
-  </video>
-  <div class="yks-hero-content">
-   <p class="yks-kicker">2027 • THE COUNTDOWN</p>
-   <h2 class="yks-name">EFE METEHAN AKDENİZ</h2>
-   <div class="yks-rule"></div>
-   <p class="yks-label">YKS SAYACI</p>
-   <div class="yks-countdown" id="yksCountdown" aria-live="off">
-    <div class="yks-time"><strong id="yksDays">---</strong><span>GÜN</span></div>
-    <div class="yks-time"><strong id="yksHours">--</strong><span>SAAT</span></div>
-    <div class="yks-time"><strong id="yksMinutes">--</strong><span>DAKİKA</span></div>
-    <div class="yks-time"><strong id="yksSeconds">--</strong><span>SANİYE</span></div>
-   </div>
-   <p class="yks-note">HEDEF: 19 HAZİRAN 2027 · TYT</p>
-  </div>
- </section>
 
- <div class="top"><div><div class="boot mono">guest@squad<span class="path">:~$</span> ./sayginlik.sh</div><h1>squad<span class="cursor">_</span></h1><p class="sub">ceza &amp; saygınlık sistemi · herkes görüntüleyebilir</p></div><button id="adminTrigger" title="Yönetici paneli">⚙ Yönetici</button></div>
- <section class="panel"><span class="tag">ÜYELER</span><div class="toolbar"><input class="field" id="search" placeholder="Üye ara..."><select class="field" id="sort" aria-label="Sıralama"><option value="name">İsme göre sırala</option><option value="score">Toplam puan (yüksekten düşüğe)</option></select></div><div id="members"><p class="empty">Veriler yükleniyor...</p></div><p id="publicStatus" class="status"></p></section>
- <section class="panel admin hidden" id="adminPanel"><span class="tag">YÖNETİCİ PANELİ</span>
-  <div id="authBox"><p class="muted">Yönetici olarak düzenlemek için ortak yönetici şifresini gir. Şifre yalnızca bu tarayıcıda saklanır; GitHub token'ı siteye konulmaz.</p><input class="field" type="password" id="token" placeholder="Ortak yönetici şifresi" autocomplete="current-password"><button class="primary" id="connect">Panele gir</button><p id="authStatus" class="status"></p></div>
-  <div id="editor" class="hidden">
-   <div class="admin-section"><strong>Üye ekle</strong><div class="toolbar" style="margin-top:.65rem"><input class="field" id="newMember" placeholder="Üye adı"><button class="primary" id="addMember">Üye ekle</button></div></div>
-   <div class="admin-section"><strong>Yeni kategori</strong><p class="muted">Örn. Takım çalışması, Sadakat, Kurallara uyum. Her kategori için üyelerin puanı ayrı tutulur.</p><div class="toolbar"><input class="field" id="newCategory" placeholder="Kategori adı"><select class="field" id="newCategoryType" aria-label="Kategori puan türü"><option value="positive">Pozitif (+ toplam puan)</option><option value="negative">Negatif (− toplam puan)</option></select><button class="primary" id="addCategory">Kategori ekle</button></div><div id="categoryAdmin"></div></div>
-   <div class="admin-section"><button class="primary" id="save">Değişiklikleri kaydet</button> <button id="disconnect">Bağlantıyı kes</button><p id="saveStatus" class="status"></p><p class="muted">Not: +/− işlemleri önce bu tarayıcıdaki taslağa uygulanır. Kalıcı olması için kaydetmelisin.</p></div>
+<header class="navbar">
+  <div class="navbar-inner">
+    <div class="brand">squad<span>_</span></div>
+    <nav class="site-nav" aria-label="Site bölümleri">
+      <button id="navHome" aria-selected="true">Ana sayfa</button>
+      <button id="navEdits" aria-selected="false">Editler</button>
+    </nav>
+    <button id="adminTrigger" class="small" title="Yönetici paneli">⚙ Yönetici</button>
   </div>
- </section>
- </main>
- <main id="editsView" hidden>
-  <section class="panel"><div class="edits-head"><div><span class="tag">VIDEO GALERİSİ</span><h2>EDITLER</h2></div><button id="editAddToggle">+ Video ekle</button></div>
-  <p class="edit-note">Videoları izle, indir veya kendi edit arşivini oluştur.</p>
-  <form id="editForm" class="edit-form" hidden><label>Video başlığı<input class="field" id="editTitle" required maxlength="100"></label><label>Açıklama<textarea class="field" id="editDesc" maxlength="500"></textarea></label><label id="editFileLabel">Video dosyası (MP4 / WebM)<input class="field" id="editFile" required type="file" accept="video/mp4,video/webm"></label><button class="primary" type="submit">Gönder / Kaydet</button> <button type="button" id="editCancel">İptal</button><p id="editStatus" class="status" role="status"></p></form>
-  <p id="galleryStatus" class="status"></p><div id="editGrid" class="edit-grid"></div><section id="pendingArea" hidden><h3>Onay bekleyen videolar</h3><div id="pendingGrid" class="edit-grid"></div></section></section>
- </main>
- <footer>GitHub Pages · squad // saygınlık</footer>
-</div>
+</header>
+
+<main id="homeView">
+  <section class="yks-hero" aria-label="YKS 2027 geri sayımı">
+    <video autoplay muted loop playsinline preload="metadata" aria-hidden="true">
+      <source src="assets/yks-background.mp4" type="video/mp4">
+    </video>
+    <div class="yks-hero-content">
+      <p class="yks-kicker">YKS 2027 • GERİ SAYIM</p>
+      <h2 class="yks-name">EFE METEHAN AKDENİZ</h2>
+      <div class="yks-countdown" id="yksCountdown" aria-live="off">
+        <div class="yks-time"><strong id="yksDays">---</strong><span>GÜN</span></div>
+        <div class="yks-time"><strong id="yksHours">--</strong><span>SAAT</span></div>
+        <div class="yks-time"><strong id="yksMinutes">--</strong><span>DAKİKA</span></div>
+        <div class="yks-time"><strong id="yksSeconds">--</strong><span>SANİYE</span></div>
+      </div>
+      <p class="yks-note">HEDEF: 19 HAZİRAN 2027 · TYT</p>
+    </div>
+  </section>
+
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h1>Saygınlık Tablosu</h1>
+        <p class="sub">Ceza &amp; saygınlık puanları · herkes görüntüleyebilir</p>
+      </div>
+    </div>
+
+    <section class="panel admin hidden" id="adminPanel">
+      <span class="tag">YÖNETİCİ PANELİ</span>
+      <div id="authBox">
+        <p class="muted">Düzenleme yapmak ve video onaylamak için ortak yönetici şifresini gir.</p>
+        <input class="field" type="password" id="token" placeholder="Ortak yönetici şifresi" autocomplete="current-password">
+        <button class="primary" id="connect">Panele gir</button>
+        <p id="authStatus" class="status"></p>
+      </div>
+      <div id="editor" class="hidden">
+        <div class="admin-section">
+          <strong>Üye ekle</strong>
+          <div class="toolbar" style="margin-top:.65rem">
+            <input class="field" id="newMember" placeholder="Üye adı">
+            <button class="primary" id="addMember">Üye ekle</button>
+          </div>
+        </div>
+        <div class="admin-section">
+          <strong>Yeni kategori</strong>
+          <p class="muted">Örn. Takım çalışması, Sadakat, Kurallara uyum.</p>
+          <div class="toolbar">
+            <input class="field" id="newCategory" placeholder="Kategori adı">
+            <select class="field" id="newCategoryType" aria-label="Kategori puan türü">
+              <option value="positive">Pozitif (+ toplam puan)</option>
+              <option value="negative">Negatif (− toplam puan)</option>
+            </select>
+            <button class="primary" id="addCategory">Kategori ekle</button>
+          </div>
+          <div id="categoryAdmin"></div>
+        </div>
+        <div class="admin-section">
+          <button class="primary" id="save">Değişiklikleri kaydet</button>
+          <button id="disconnect">Bağlantıyı kes</button>
+          <p id="saveStatus" class="status"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <span class="tag">ÜYELER</span>
+      <div class="toolbar">
+        <input class="field" id="search" placeholder="Üye ara...">
+        <select class="field" id="sort" aria-label="Sıralama">
+          <option value="name">İsme göre sırala</option>
+          <option value="score">Toplam puan (yüksekten düşüğe)</option>
+        </select>
+      </div>
+      <div id="members"><p class="empty">Veriler yükleniyor...</p></div>
+      <p id="publicStatus" class="status"></p>
+    </section>
+  </div>
+</main>
+
+<main id="editsView" hidden>
+  <div class="wrap">
+    <div class="section-head">
+      <div>
+        <h2>Editler</h2>
+        <p class="sub">Video galerisi · Maksimum 50 MB (MP4 / WebM)</p>
+      </div>
+      <button id="editAddToggle" class="primary">+ Video gönder</button>
+    </div>
+
+    <section class="panel">
+      <form id="editForm" class="edit-form" hidden>
+        <label>Video başlığı<input class="field" id="editTitle" required maxlength="100" placeholder="Örn. CS2 Ace Edit"></label>
+        <label>Açıklama<textarea class="field" id="editDesc" maxlength="500" placeholder="Kısa bir not..."></textarea></label>
+        <label id="editFileLabel">Video dosyası (MP4 / WebM · Maks. 50 MB)<input class="field" id="editFile" required type="file" accept="video/mp4,video/webm"></label>
+        <div class="form-actions">
+          <button class="primary" type="submit">Gönder / Kaydet</button>
+          <button type="button" id="editCancel">İptal</button>
+        </div>
+        <p id="editStatus" class="status" role="status"></p>
+      </form>
+
+      <p id="galleryStatus" class="status"></p>
+      <div id="editGrid" class="edit-grid"></div>
+
+      <section id="pendingArea" hidden>
+        <h3>Onay bekleyen videolar</h3>
+        <div id="pendingGrid" class="edit-grid"></div>
+      </section>
+    </section>
+  </div>
+</main>
+
+<footer>squad // saygınlık &amp; editler</footer>
+
 <script>
-// 2027 YKS TYT başlangıcı: 19 Haziran 2027, 10:15 (Türkiye saati).
-(()=>{
- const target=new Date("2027-06-19T10:15:00+03:00").getTime();
- const parts={days:document.getElementById("yksDays"),hours:document.getElementById("yksHours"),minutes:document.getElementById("yksMinutes"),seconds:document.getElementById("yksSeconds")};
- const tick=()=>{let left=Math.max(0,target-Date.now());const day=Math.floor(left/86400000);left%=86400000;const hour=Math.floor(left/3600000);left%=3600000;const minute=Math.floor(left/60000);const second=Math.floor((left%60000)/1000);parts.days.textContent=String(day);parts.hours.textContent=String(hour).padStart(2,"0");parts.minutes.textContent=String(minute).padStart(2,"0");parts.seconds.textContent=String(second).padStart(2,"0");if(target-Date.now()<=0)document.querySelector(".yks-note").textContent="BAŞARILAR!";};
- tick();setInterval(tick,1000);
+(() => {
+  const target = new Date("2027-06-19T10:15:00+03:00").getTime();
+  const parts = {
+    days: document.getElementById("yksDays"),
+    hours: document.getElementById("yksHours"),
+    minutes: document.getElementById("yksMinutes"),
+    seconds: document.getElementById("yksSeconds")
+  };
+  const tick = () => {
+    let left = Math.max(0, target - Date.now());
+    const day = Math.floor(left / 86400000); left %= 86400000;
+    const hour = Math.floor(left / 3600000); left %= 3600000;
+    const minute = Math.floor(left / 60000);
+    const second = Math.floor((left % 60000) / 1000);
+    parts.days.textContent = String(day);
+    parts.hours.textContent = String(hour).padStart(2, "0");
+    parts.minutes.textContent = String(minute).padStart(2, "0");
+    parts.seconds.textContent = String(second).padStart(2, "0");
+    if (target - Date.now() <= 0) document.querySelector(".yks-note").textContent = "BAŞARILAR!";
+  };
+  tick();
+  setInterval(tick, 1000);
 })();
 </script>
+
 <script>
-const API_URL="https://squad-admin.ayazinlikocer.workers.dev/api/scoreboard";
-const $=id=>document.getElementById(id);
-const TOKEN_KEY="squad_score_admin_password";
-let data={categories:[],members:[]},isAdmin=false,dirty=false;
-function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
-function setStatus(id,msg,type=""){const el=$(id);el.textContent=msg;el.className="status "+type;}
-async function loadData(){try{const r=await fetch(API_URL+"?_="+Date.now(),{cache:"no-store"});if(!r.ok)throw Error("HTTP "+r.status);data=await r.json();if(!Array.isArray(data.categories))data.categories=[];if(!Array.isArray(data.members))data.members=[];render();setStatus("publicStatus","");}catch(e){setStatus("publicStatus","Veriler yüklenemedi. Cloudflare Worker ve GitHub ayarlarını kontrol et.","err");$("members").innerHTML='<p class="empty">Veriler yüklenemedi.</p>';}}
-function total(m){return data.categories.reduce((s,c)=>s+((c.type==="negative"||c.polarity==="negative")?-1:1)*(Number(m.scores?.[c.id])||0),0);}
-function render(){const q=$("search").value.trim().toLocaleLowerCase("tr");let ms=data.members.filter(m=>String(m.name||"").toLocaleLowerCase("tr").includes(q));if($("sort").value==="score")ms.sort((a,b)=>total(b)-total(a));else ms.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""),"tr"));const host=$("members");if(!ms.length){host.innerHTML='<p class="empty">Henüz üye yok. Yönetici panelinden üye eklenebilir.</p>';renderCategories();return;}
-host.innerHTML=ms.map(m=>`<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span><span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${total(m)}</span>${isAdmin?`<button type="button" class="small" data-remove-member="${esc(m.id)}">Üyeyi sil</button>`:""}</div></summary><div class="member-details">${data.categories.length?data.categories.map(c=>`<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${(c.type==="negative"||c.polarity==="negative")?"− toplam":"＋ toplam"}</span></div><div class="controls">${isAdmin?`<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>`:""}<span class="value">${Number(m.scores?.[c.id])||0}</span>${isAdmin?`<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>`:""}</div></div>`).join(""):'<p class="empty">Henüz kategori yok.</p>'}</div></details>`).join("");
-host.querySelectorAll("[data-score]").forEach(b=>b.onclick=()=>{const m=data.members.find(x=>x.id===b.dataset.member);if(!m.scores)m.scores={};const k=b.dataset.cat;m.scores[k]=(Number(m.scores[k])||0)+Number(b.dataset.score);dirty=true;setStatus("saveStatus","Kaydedilmemiş değişiklikler var.");render();});
-host.querySelectorAll("[data-remove-member]").forEach(b=>b.onclick=()=>{const m=data.members.find(x=>x.id===b.dataset.removeMember);if(m&&confirm(`${m.name} silinsin mi?`)){data.members=data.members.filter(x=>x.id!==m.id);dirty=true;render();setStatus("saveStatus","Kaydedilmemiş değişiklikler var.");}});
-renderCategories();}
-function renderCategories(){$("categoryAdmin").innerHTML=data.categories.map(c=>`<div class="category-admin"><span>${esc(c.name)} <span class="category-kind">${(c.type==="negative"||c.polarity==="negative")?"− toplam puan":"＋ toplam puan"}</span></span><button data-remove-category="${esc(c.id)}">Kategoriyi sil</button></div>`).join("");$("categoryAdmin").querySelectorAll("[data-remove-category]").forEach(b=>b.onclick=()=>{const c=data.categories.find(x=>x.id===b.dataset.removeCategory);if(c&&confirm(`"${c.name}" kategorisi ve tüm üye puanları silinsin mi?`)){data.categories=data.categories.filter(x=>x.id!==c.id);data.members.forEach(m=>{if(m.scores)delete m.scores[c.id];});dirty=true;render();setStatus("saveStatus","Kaydedilmemiş değişiklikler var.");}});}
-$("search").addEventListener("input",render);$("sort").addEventListener("change",render);$("adminTrigger").onclick=()=>$("adminPanel").classList.toggle("hidden");
-function showEditor(password){localStorage.setItem(TOKEN_KEY,password);isAdmin=true;$("authBox").classList.add("hidden");$("editor").classList.remove("hidden");setStatus("authStatus","");render();setStatus("saveStatus","Şifre kaydetme sırasında doğrulanacak.");}
-$("connect").onclick=()=>{const password=$("token").value;if(!password.trim()){setStatus("authStatus","Yönetici şifresini gir.","err");return;}showEditor(password);};
-$("token").addEventListener("keydown",e=>{if(e.key==="Enter")$("connect").click();});
-$("addMember").onclick=()=>{const name=$("newMember").value.trim();if(!name)return;if(data.members.some(m=>String(m.name||"").toLocaleLowerCase("tr")===name.toLocaleLowerCase("tr"))){setStatus("saveStatus","Bu üye zaten var.","err");return;}data.members.push({id:crypto.randomUUID(),name,scores:{}});$("newMember").value="";dirty=true;render();setStatus("saveStatus","Üye eklendi. Kalıcı olması için kaydet.");};
-$("addCategory").onclick=()=>{const name=$("newCategory").value.trim();if(!name)return;if(data.categories.some(c=>String(c.name||"").toLocaleLowerCase("tr")===name.toLocaleLowerCase("tr"))){setStatus("saveStatus","Bu kategori zaten var.","err");return;}data.categories.push({id:crypto.randomUUID(),name,type:$("newCategoryType").value});$("newCategory").value="";$("newCategoryType").value="positive";dirty=true;render();setStatus("saveStatus","Kategori eklendi. Kalıcı olması için kaydet.");};
-$("save").onclick=async()=>{const password=localStorage.getItem(TOKEN_KEY);if(!password){setStatus("saveStatus","Önce yönetici şifresiyle giriş yap.","err");return;}setStatus("saveStatus","Kaydediliyor...");try{const r=await fetch(API_URL,{method:"POST",headers:{"Content-Type":"application/json","X-Admin-Password":password},body:JSON.stringify(data)});const result=await r.json().catch(()=>({}));if(!r.ok){if(r.status===401)throw Error("Yönetici şifresi yanlış. Bağlantıyı kesip doğru şifreyle tekrar gir.");throw Error(result.error||("Kayıt başarısız (HTTP "+r.status+")."));}dirty=false;setStatus("saveStatus","Kaydedildi ✓ Herkes yeni puanları görebilir.","ok");}catch(e){setStatus("saveStatus",e.message+" — Worker ve Secret ayarlarını kontrol et.","err");}};
-$("disconnect").onclick=()=>{if(dirty&&!confirm("Kaydedilmemiş değişiklikler kaybolabilir. Bağlantı kesilsin mi?"))return;localStorage.removeItem(TOKEN_KEY);isAdmin=false;$("authBox").classList.remove("hidden");$("editor").classList.add("hidden");$("token").value="";render();setStatus("authStatus","");};
-(async()=>{await loadData();const password=localStorage.getItem(TOKEN_KEY);if(password){$("adminPanel").classList.remove("hidden");showEditor(password);}})();
+const API_URL = "https://squad-admin.ayazinlikocer.workers.dev/api/scoreboard";
+const $ = id => document.getElementById(id);
+const TOKEN_KEY = "squad_score_admin_password";
+let data = { categories: [], members: [] }, isAdmin = false, dirty = false;
+
+function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+function setStatus(id, msg, type = "") { const el = $(id); el.textContent = msg; el.className = "status " + type; }
+
+async function loadData() {
+  try {
+    const r = await fetch(API_URL + "?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw Error("HTTP " + r.status);
+    data = await r.json();
+    if (!Array.isArray(data.categories)) data.categories = [];
+    if (!Array.isArray(data.members)) data.members = [];
+    render();
+    setStatus("publicStatus", "");
+  } catch (e) {
+    setStatus("publicStatus", "Veriler yüklenemedi. Cloudflare Worker ve GitHub ayarlarını kontrol et.", "err");
+    $("members").innerHTML = '<p class="empty">Veriler yüklenemedi.</p>';
+  }
+}
+
+function total(m) {
+  return data.categories.reduce((s, c) => s + ((c.type === "negative" || c.polarity === "negative") ? -1 : 1) * (Number(m.scores?.[c.id]) || 0), 0);
+}
+
+function render() {
+  const q = $("search").value.trim().toLocaleLowerCase("tr");
+  let ms = data.members.filter(m => String(m.name || "").toLocaleLowerCase("tr").includes(q));
+  if ($("sort").value === "score") ms.sort((a, b) => total(b) - total(a));
+  else ms.sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+  const host = $("members");
+  if (!ms.length) {
+    host.innerHTML = '<p class="empty">Henüz üye yok. Yönetici panelinden üye eklenebilir.</p>';
+    renderCategories();
+    return;
+  }
+  host.innerHTML = ms.map(m => `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span><span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${total(m)}</span>${isAdmin ? `<button type="button" class="small" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div></summary><div class="member-details">${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${(c.type === "negative" || c.polarity === "negative") ? "− toplam" : "＋ toplam"}</span></div><div class="controls">${isAdmin ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${isAdmin ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`).join("");
+
+  host.querySelectorAll("[data-score]").forEach(b => b.onclick = () => {
+    const m = data.members.find(x => x.id === b.dataset.member);
+    if (!m.scores) m.scores = {};
+    const k = b.dataset.cat;
+    m.scores[k] = (Number(m.scores[k]) || 0) + Number(b.dataset.score);
+    dirty = true;
+    setStatus("saveStatus", "Kaydedilmemiş değişiklikler var.");
+    render();
+  });
+  host.querySelectorAll("[data-remove-member]").forEach(b => b.onclick = () => {
+    const m = data.members.find(x => x.id === b.dataset.removeMember);
+    if (m && confirm(`${m.name} silinsin mi?`)) {
+      data.members = data.members.filter(x => x.id !== m.id);
+      dirty = true;
+      render();
+      setStatus("saveStatus", "Kaydedilmemiş değişiklikler var.");
+    }
+  });
+  renderCategories();
+}
+
+function renderCategories() {
+  $("categoryAdmin").innerHTML = data.categories.map(c => `<div class="category-admin"><span>${esc(c.name)} <span class="category-kind">${(c.type === "negative" || c.polarity === "negative") ? "− toplam puan" : "＋ toplam puan"}</span></span><button data-remove-category="${esc(c.id)}">Kategoriyi sil</button></div>`).join("");
+  $("categoryAdmin").querySelectorAll("[data-remove-category]").forEach(b => b.onclick = () => {
+    const c = data.categories.find(x => x.id === b.dataset.removeCategory);
+    if (c && confirm(`"${c.name}" kategorisi ve tüm üye puanları silinsin mi?`)) {
+      data.categories = data.categories.filter(x => x.id !== c.id);
+      data.members.forEach(m => { if (m.scores) delete m.scores[c.id]; });
+      dirty = true;
+      render();
+      setStatus("saveStatus", "Kaydedilmemiş değişiklikler var.");
+    }
+  });
+}
+
+$("search").addEventListener("input", render);
+$("sort").addEventListener("change", render);
+$("adminTrigger").onclick = () => {
+  $("homeView").hidden = false;
+  $("editsView").hidden = true;
+  $("navHome").setAttribute("aria-selected", "true");
+  $("navEdits").setAttribute("aria-selected", "false");
+  $("adminPanel").classList.toggle("hidden");
+  if (!$("adminPanel").classList.contains("hidden")) {
+    $("adminPanel").scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+};
+
+function showEditor(password) {
+  localStorage.setItem(TOKEN_KEY, password);
+  isAdmin = true;
+  $("authBox").classList.add("hidden");
+  $("editor").classList.remove("hidden");
+  setStatus("authStatus", "");
+  render();
+  setStatus("saveStatus", "Şifre kaydetme sırasında doğrulanacak.");
+}
+
+$("connect").onclick = () => {
+  const password = $("token").value;
+  if (!password.trim()) { setStatus("authStatus", "Yönetici şifresini gir.", "err"); return; }
+  showEditor(password);
+};
+$("token").addEventListener("keydown", e => { if (e.key === "Enter") $("connect").click(); });
+
+$("addMember").onclick = () => {
+  const name = $("newMember").value.trim();
+  if (!name) return;
+  if (data.members.some(m => String(m.name || "").toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"))) {
+    setStatus("saveStatus", "Bu üye zaten var.", "err"); return;
+  }
+  data.members.push({ id: crypto.randomUUID(), name, scores: {} });
+  $("newMember").value = "";
+  dirty = true;
+  render();
+  setStatus("saveStatus", "Üye eklendi. Kalıcı olması için kaydet.");
+};
+
+$("addCategory").onclick = () => {
+  const name = $("newCategory").value.trim();
+  if (!name) return;
+  if (data.categories.some(c => String(c.name || "").toLocaleLowerCase("tr") === name.toLocaleLowerCase("tr"))) {
+    setStatus("saveStatus", "Bu kategori zaten var.", "err"); return;
+  }
+  data.categories.push({ id: crypto.randomUUID(), name, type: $("newCategoryType").value });
+  $("newCategory").value = "";
+  $("newCategoryType").value = "positive";
+  dirty = true;
+  render();
+  setStatus("saveStatus", "Kategori eklendi. Kalıcı olması için kaydet.");
+};
+
+$("save").onclick = async () => {
+  const password = localStorage.getItem(TOKEN_KEY);
+  if (!password) { setStatus("saveStatus", "Önce yönetici şifresiyle giriş yap.", "err"); return; }
+  setStatus("saveStatus", "Kaydediliyor...");
+  try {
+    const r = await fetch(API_URL, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      body: JSON.stringify(data)
+    });
+    const result = await r.json().catch(() => ({}));
+    if (!r.ok) {
+      if (r.status === 401) throw Error("Yönetici şifresi yanlış. Bağlantıyı kesip doğru şifreyle tekrar gir.");
+      throw Error(result.error || ("Kayıt başarısız (HTTP " + r.status + ")."));
+    }
+    dirty = false;
+    setStatus("saveStatus", "Kaydedildi ✓ Herkes yeni puanları görebilir.", "ok");
+  } catch (e) {
+    setStatus("saveStatus", e.message, "err");
+  }
+};
+
+$("disconnect").onclick = () => {
+  if (dirty && !confirm("Kaydedilmemiş değişiklikler kaybolabilir. Bağlantı kesilsin mi?")) return;
+  localStorage.removeItem(TOKEN_KEY);
+  isAdmin = false;
+  $("authBox").classList.remove("hidden");
+  $("editor").classList.add("hidden");
+  $("token").value = "";
+  render();
+  setStatus("authStatus", "");
+};
+
+(async () => {
+  await loadData();
+  const password = localStorage.getItem(TOKEN_KEY);
+  if (password) showEditor(password);
+})();
 </script>
 <script src="assets/edits.js"></script>
 </body>
