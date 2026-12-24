@@ -25,6 +25,27 @@
     }
   }
 
+  function renderStorage(storage) {
+    let el = $("storageInfo");
+    if (!storage) {
+      if (el) el.remove();
+      return;
+    }
+    if (!el) {
+      const editor = $("editor");
+      if (!editor) return;
+      el = document.createElement("p");
+      el.id = "storageInfo";
+      el.className = "muted mono";
+      el.style.cssText = "font-size:0.72rem;margin:0.85rem 0 0;opacity:0.7;";
+      editor.append(el);
+    }
+    const mb = storage.used / (1024 * 1024);
+    const usedText = mb >= 1024 ? (mb / 1024).toFixed(2) + " GB" : mb.toFixed(1) + " MB";
+    const pct = ((storage.used / storage.limit) * 100).toFixed(1);
+    el.textContent = `Depolama: ${usedText} / 9 GB (%${pct})`;
+  }
+
   function switchTab(tab) {
     const isEdits = tab === "edits";
     $("homeView").hidden = isEdits;
@@ -97,6 +118,28 @@
       const actions = document.createElement("div");
       actions.className = "edit-actions";
 
+      if (state === "public") {
+        const likeBtn = document.createElement("button");
+        likeBtn.type = "button";
+        likeBtn.className = "like-btn" + (v.liked ? " liked" : "");
+        likeBtn.textContent = `${v.liked ? "♥" : "♡"} ${v.likes || 0}`;
+        likeBtn.onclick = async () => {
+          likeBtn.disabled = true;
+          try {
+            const res = await api(`/public/${v.id}/like`, { method: "POST" });
+            v.likes = res.likes;
+            v.liked = res.liked;
+            likeBtn.className = "like-btn" + (v.liked ? " liked" : "");
+            likeBtn.textContent = `${v.liked ? "♥" : "♡"} ${v.likes}`;
+          } catch (e) {
+            alert(e.message);
+          } finally {
+            likeBtn.disabled = false;
+          }
+        };
+        actions.append(likeBtn);
+      }
+
       const link = document.createElement("a");
       link.href = video.src + "?download=1";
       link.textContent = "↓ İndir";
@@ -154,6 +197,7 @@
       const d = await api();
       admin = d.admin;
       publicVideos = d.videos || [];
+      renderStorage(admin ? d.storage : null);
       filterPublicVideos();
       $("pendingArea").hidden = !admin;
       if (admin) {
