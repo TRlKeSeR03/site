@@ -124,3 +124,5 @@
     max-height: 200px !important;
   }
 }
+.edit-actions .like-btn { font-variant-numeric: tabular-nums; }
+.edit-actions .like-btn.liked { color: var(--accent); border-color: rgba(255, 176, 46, 0.45); background: var(--accent-dim); }
