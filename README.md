@@ -15,6 +15,3 @@ Bu sürüm yalnızca Ceza & Saygınlık panelini içerir. Steam entegrasyonu, se
 3. GitHub'da Settings → Pages bölümünden Pages'in `main` dalından yayınlandığını doğrulayın.
 4. Yönetici panelini açıp yalnızca yöneticilerin kullanacağı GitHub token'ını girin. Token, depodaki `data/scoreboard.json` dosyasını okuma ve yazma yetkisine sahip olmalıdır. Fine-grained token kullanıyorsanız yalnızca bu depoyu seçip Contents için Read and write izni verin.
 5. Siteye herkes erişebilir; yazma işlemi token isteyen yönetici panelindedir.
-
-## Güvenlik notu
-GitHub token'ını kimseyle paylaşmayın. Ortak cihazlarda işiniz bitince “Bağlantıyı kes” kullanın. Daha yüksek güvenlik ve çok sayıda yönetici için sunucu tarafında kimlik doğrulama/veritabanı kullanılması önerilir. Puan kategorilerini davranış ve grup kuralları gibi uygun konular için kullanın.
