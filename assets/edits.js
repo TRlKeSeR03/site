@@ -3,7 +3,7 @@
   const MAX_BYTES = 50 * 1024 * 1024;
   const $ = id => document.getElementById(id);
   const token = () => localStorage.getItem("squad_score_admin_password") || "";
-  let admin = false, editing = null;
+  let admin = false, editing = null, publicVideos = [];
 
   const headers = () => ({ "X-Admin-Password": token() });
   const status = (id, msg, type = "") => {
@@ -11,6 +11,19 @@
     el.textContent = msg;
     el.className = "status " + type;
   };
+
+  function formatDate(iso) {
+    if (!iso) return "";
+    try {
+      return new Intl.DateTimeFormat("tr-TR", {
+        day: "numeric",
+        month: "short",
+        year: "numeric"
+      }).format(new Date(iso));
+    } catch {
+      return "";
+    }
+  }
 
   function switchTab(tab) {
     const isEdits = tab === "edits";
@@ -45,7 +58,7 @@
     if (!videos.length) {
       const p = document.createElement("p");
       p.className = "empty";
-      p.textContent = state === "pending" ? "Onay bekleyen video yok." : "Henüz video yok.";
+      p.textContent = state === "pending" ? "Onay bekleyen video yok." : "Eşleşen video yok.";
       host.append(p);
       return;
     }
@@ -65,8 +78,21 @@
       const title = document.createElement("h3");
       title.textContent = v.title;
 
-      const desc = document.createElement("p");
-      desc.textContent = v.description || "";
+      const dateText = formatDate(v.created);
+      if (dateText) {
+        const dateEl = document.createElement("span");
+        dateEl.className = "video-date";
+        dateEl.textContent = dateText;
+        info.append(title, dateEl);
+      } else {
+        info.append(title);
+      }
+
+      if (v.description) {
+        const desc = document.createElement("p");
+        desc.textContent = v.description;
+        info.append(desc);
+      }
 
       const actions = document.createElement("div");
       actions.className = "edit-actions";
@@ -95,11 +121,24 @@
         }, "danger"));
       }
 
-      info.append(title, desc, actions);
+      info.append(actions);
       card.append(video, info);
       host.append(card);
     }
   }
+
+  function filterPublicVideos() {
+    const q = ($("videoSearch")?.value || "").trim().toLocaleLowerCase("tr");
+    const list = q
+      ? publicVideos.filter(v =>
+          String(v.title || "").toLocaleLowerCase("tr").includes(q) ||
+          String(v.description || "").toLocaleLowerCase("tr").includes(q)
+        )
+      : publicVideos;
+    render(list, $("editGrid"), "public");
+  }
+
+  $("videoSearch")?.addEventListener("input", filterPublicVideos);
 
   async function act(state, id, method, suffix = "") {
     try {
@@ -114,11 +153,12 @@
     try {
       const d = await api();
       admin = d.admin;
-      render(d.videos, $("editGrid"), "public");
+      publicVideos = d.videos || [];
+      filterPublicVideos();
       $("pendingArea").hidden = !admin;
       if (admin) {
         const p = await api("/pending");
-        render(p.videos, $("pendingGrid"), "pending");
+        render(p.videos || [], $("pendingGrid"), "pending");
       }
       status("galleryStatus", "");
     } catch (e) {
