@@ -114,7 +114,7 @@ button:active { transform: scale(0.98); }
 .primary:hover { background: #ffc04d; color: #140f03; border-color: #ffc04d; }
 .small { font-size: 0.75rem; padding: 0.38rem 0.65rem; }
 
-/* YKS Hero (Modern & Minimal) */
+/* YKS Hero */
 .yks-hero {
   position: relative;
   width: 100%;
@@ -262,12 +262,12 @@ button:active { transform: scale(0.98); }
 }
 .toolbar .field { flex: 1; min-width: 180px; margin: 0; }
 
-/* Üye Kartları */
+/* Üye Kartları & PP */
 .member {
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.015);
   border-radius: 12px;
-  padding: 0.9rem 1.05rem;
+  padding: 0.85rem 1.05rem;
   margin-top: 0.65rem;
   transition: border-color 0.18s ease, background 0.18s ease;
 }
@@ -283,10 +283,34 @@ button:active { transform: scale(0.98); }
 }
 .member-head::-webkit-details-marker { display: none; }
 details.member[open] .member-head { margin-bottom: 0.8rem; }
-.member-summary { display: flex; align-items: center; gap: 0.65rem; flex: 1; min-width: 0; }
+.member-summary { display: flex; align-items: center; gap: 0.7rem; flex: 1; min-width: 0; }
 .member-chevron { font-size: 0.7rem; color: var(--muted); transition: transform 0.18s ease, color 0.18s ease; }
 .member[open] .member-chevron { transform: rotate(90deg); color: var(--accent); }
-.member-name { font-weight: 600; font-size: 0.95rem; overflow-wrap: anywhere; }
+
+.avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  overflow: hidden;
+  flex-shrink: 0;
+  background: var(--surface-2);
+  border: 1.5px solid var(--border-hover);
+  display: grid;
+  place-items: center;
+  font: 700 0.9rem "JetBrains Mono", monospace;
+  color: var(--accent);
+  cursor: pointer;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.avatar:hover { transform: scale(1.08); border-color: var(--accent); }
+.avatar img, .avatar video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+
+.member-name { font-weight: 600; font-size: 0.96rem; overflow-wrap: anywhere; }
 .member-total {
   font: 700 0.78rem "JetBrains Mono", monospace;
   color: var(--accent);
@@ -296,6 +320,13 @@ details.member[open] .member-head { margin-bottom: 0.8rem; }
   white-space: nowrap;
 }
 .right { display: flex; gap: 0.5rem; align-items: center; }
+
+.member-admin-bar {
+  display: flex;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+  padding-bottom: 0.75rem;
+}
 
 .category-row {
   display: grid;
@@ -312,6 +343,49 @@ details.member[open] .member-head { margin-bottom: 0.8rem; }
 .minus { color: #ff8d8d; }
 .plus { color: var(--green); }
 .value { min-width: 28px; text-align: center; font: 700 0.9rem "JetBrains Mono", monospace; }
+
+/* PP Büyütme (Modal) */
+.pp-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 999;
+  background: rgba(5, 6, 9, 0.86);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  display: grid;
+  place-items: center;
+  padding: 1.25rem;
+}
+.pp-modal-box {
+  position: relative;
+  width: min(520px, 100%);
+  background: var(--surface);
+  border: 1px solid var(--border-hover);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
+}
+.pp-modal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--border);
+}
+.pp-modal-head strong { font-size: 0.95rem; }
+.pp-modal-body {
+  background: #000;
+  display: grid;
+  place-items: center;
+  max-height: 72vh;
+}
+.pp-modal-body img,
+.pp-modal-body video {
+  width: 100%;
+  max-height: 72vh;
+  object-fit: contain;
+  display: block;
+}
 
 /* Yönetici Paneli */
 .admin { border-color: rgba(255, 176, 46, 0.35); }
@@ -359,7 +433,7 @@ footer {
   .member-head { flex-wrap: wrap; }
 }
 </style>
-<link rel="stylesheet" href="assets/edits.css?v=2">
+<link rel="stylesheet" href="assets/edits.css?v=3">
 </head>
 <body>
 
@@ -368,7 +442,7 @@ footer {
     <div class="brand">squad<span>_</span></div>
     <nav class="site-nav" aria-label="Site bölümleri">
       <button id="navHome" aria-selected="true">Ana sayfa</button>
-      <button id="navEdits" aria-selected="false">Editler</button>
+      <button id="navEdits" aria-selected="false">Videolar</button>
     </nav>
     <button id="adminTrigger" class="small" title="Yönetici paneli">⚙ Yönetici</button>
   </div>
@@ -403,7 +477,7 @@ footer {
     <section class="panel admin hidden" id="adminPanel">
       <span class="tag">YÖNETİCİ PANELİ</span>
       <div id="authBox">
-        <p class="muted">Düzenleme yapmak ve video onaylamak için ortak yönetici şifresini gir.</p>
+        <p class="muted">Düzenleme yapmak, PP eklemek ve video onaylamak için yönetici şifresini gir.</p>
         <input class="field" type="password" id="token" placeholder="Ortak yönetici şifresi" autocomplete="current-password">
         <button class="primary" id="connect">Panele gir</button>
         <p id="authStatus" class="status"></p>
@@ -456,7 +530,7 @@ footer {
   <div class="wrap">
     <div class="section-head">
       <div>
-        <h2>Editler</h2>
+        <h2>Videolar</h2>
         <p class="sub">Video galerisi · Maksimum 50 MB (MP4 / WebM)</p>
       </div>
       <button id="editAddToggle" class="primary">+ Video gönder</button>
@@ -474,6 +548,10 @@ footer {
         <p id="editStatus" class="status" role="status"></p>
       </form>
 
+      <div class="toolbar" style="margin-bottom:1rem">
+        <input class="field" id="videoSearch" placeholder="Video başlığı veya açıklama ara...">
+      </div>
+
       <p id="galleryStatus" class="status"></p>
       <div id="editGrid" class="edit-grid"></div>
 
@@ -485,7 +563,21 @@ footer {
   </div>
 </main>
 
-<footer>squad // saygınlık &amp; editler</footer>
+<!-- Gizli PP dosya seçici -->
+<input type="file" id="avatarPicker" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+
+<!-- PP Büyütme Modalı -->
+<div id="ppModal" class="pp-modal hidden" role="dialog" aria-modal="true">
+  <div class="pp-modal-box">
+    <div class="pp-modal-head">
+      <strong id="ppModalName"></strong>
+      <button type="button" id="ppModalClose" class="small">✕ Kapat</button>
+    </div>
+    <div id="ppModalBody" class="pp-modal-body"></div>
+  </div>
+</div>
+
+<footer>squad // saygınlık &amp; videolar</footer>
 
 <script>
 (() => {
@@ -515,12 +607,57 @@ footer {
 
 <script>
 const API_URL = "https://squad-admin.ayazinlikocer.workers.dev/api/scoreboard";
+const AVATAR_API = "https://squad-admin.ayazinlikocer.workers.dev/api/avatar";
+const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const TOKEN_KEY = "squad_score_admin_password";
-let data = { categories: [], members: [] }, isAdmin = false, dirty = false;
+let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
 
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function setStatus(id, msg, type = "") { const el = $(id); el.textContent = msg; el.className = "status " + type; }
+
+function avatarHtml(m) {
+  if (m.avatar && m.avatar.type) {
+    const src = `${AVATAR_API}/${encodeURIComponent(m.id)}?v=${m.avatar.v || 1}`;
+    if (m.avatar.type === "video") {
+      return `<div class="avatar" data-pp-open="${esc(m.id)}" title="Büyütmek için tıkla"><video autoplay muted loop playsinline preload="metadata" src="${src}"></video></div>`;
+    }
+    return `<div class="avatar" data-pp-open="${esc(m.id)}" title="Büyütmek için tıkla"><img src="${src}" alt="${esc(m.name)}" loading="lazy"></div>`;
+  }
+  const initial = (String(m.name || "?").trim()[0] || "?").toLocaleUpperCase("tr");
+  return `<div class="avatar" title="${esc(m.name)}">${esc(initial)}</div>`;
+}
+
+function openPpModal(member) {
+  if (!member || !member.avatar) return;
+  const src = `${AVATAR_API}/${encodeURIComponent(member.id)}?v=${member.avatar.v || 1}`;
+  $("ppModalName").textContent = member.name;
+  const body = $("ppModalBody");
+  body.replaceChildren();
+  if (member.avatar.type === "video") {
+    const v = document.createElement("video");
+    v.src = src;
+    v.controls = true;
+    v.autoplay = true;
+    v.loop = true;
+    v.playsInline = true;
+    body.append(v);
+  } else {
+    const img = document.createElement("img");
+    img.src = src;
+    img.alt = member.name;
+    body.append(img);
+  }
+  $("ppModal").classList.remove("hidden");
+}
+
+function closePpModal() {
+  $("ppModal").classList.add("hidden");
+  $("ppModalBody").replaceChildren();
+}
+$("ppModalClose").onclick = closePpModal;
+$("ppModal").onclick = e => { if (e.target === $("ppModal")) closePpModal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") closePpModal(); });
 
 async function loadData() {
   try {
@@ -552,7 +689,39 @@ function render() {
     renderCategories();
     return;
   }
-  host.innerHTML = ms.map(m => `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span><span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${total(m)}</span>${isAdmin ? `<button type="button" class="small" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div></summary><div class="member-details">${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${(c.type === "negative" || c.polarity === "negative") ? "− toplam" : "＋ toplam"}</span></div><div class="controls">${isAdmin ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${isAdmin ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`).join("");
+  host.innerHTML = ms.map(m => `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${total(m)}</span></div></summary><div class="member-details">${isAdmin ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button></div>` : ""}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${(c.type === "negative" || c.polarity === "negative") ? "− toplam" : "＋ toplam"}</span></div><div class="controls">${isAdmin ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${isAdmin ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`).join("");
+
+  host.querySelectorAll("[data-pp-open]").forEach(el => el.onclick = e => {
+    e.preventDefault();
+    e.stopPropagation();
+    const m = data.members.find(x => x.id === el.dataset.ppOpen);
+    openPpModal(m);
+  });
+
+  host.querySelectorAll("[data-pp-upload]").forEach(b => b.onclick = () => {
+    avatarTargetId = b.dataset.ppUpload;
+    $("avatarPicker").value = "";
+    $("avatarPicker").click();
+  });
+
+  host.querySelectorAll("[data-pp-remove]").forEach(b => b.onclick = async () => {
+    const m = data.members.find(x => x.id === b.dataset.ppRemove);
+    if (!m || !confirm(`${m.name} adlı üyenin PP'si kaldırılsın mı?`)) return;
+    const password = localStorage.getItem(TOKEN_KEY) || "";
+    try {
+      const r = await fetch(`${AVATAR_API}/${encodeURIComponent(m.id)}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Password": password }
+      });
+      if (!r.ok) throw Error("PP silinemedi.");
+      delete m.avatar;
+      dirty = true;
+      render();
+      setStatus("saveStatus", "PP kaldırıldı. Kalıcı olması için 'Değişiklikleri kaydet'e bas.");
+    } catch (e) {
+      alert(e.message);
+    }
+  });
 
   host.querySelectorAll("[data-score]").forEach(b => b.onclick = () => {
     const m = data.members.find(x => x.id === b.dataset.member);
@@ -563,6 +732,7 @@ function render() {
     setStatus("saveStatus", "Kaydedilmemiş değişiklikler var.");
     render();
   });
+
   host.querySelectorAll("[data-remove-member]").forEach(b => b.onclick = () => {
     const m = data.members.find(x => x.id === b.dataset.removeMember);
     if (m && confirm(`${m.name} silinsin mi?`)) {
@@ -574,6 +744,38 @@ function render() {
   });
   renderCategories();
 }
+
+$("avatarPicker").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file || !avatarTargetId) return;
+  if (file.size > MAX_AVATAR_BYTES) {
+    alert("Profil dosyası en fazla 5 MB olabilir.");
+    return;
+  }
+  const m = data.members.find(x => x.id === avatarTargetId);
+  if (!m) return;
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  setStatus("saveStatus", `${m.name} için PP yükleniyor...`);
+  try {
+    const r = await fetch(`${AVATAR_API}/${encodeURIComponent(m.id)}`, {
+      method: "POST",
+      headers: {
+        "X-Admin-Password": password,
+        "Content-Type": file.type || "image/jpeg"
+      },
+      body: file
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "PP yüklenemedi.");
+    m.avatar = { type: res.type, v: Date.now() };
+    dirty = true;
+    render();
+    setStatus("saveStatus", `${m.name} PP'si yüklendi ✓ Kalıcı olması için 'Değişiklikleri kaydet'e bas.`, "ok");
+  } catch (err) {
+    setStatus("saveStatus", err.message, "err");
+    alert(err.message);
+  }
+};
 
 function renderCategories() {
   $("categoryAdmin").innerHTML = data.categories.map(c => `<div class="category-admin"><span>${esc(c.name)} <span class="category-kind">${(c.type === "negative" || c.polarity === "negative") ? "− toplam puan" : "＋ toplam puan"}</span></span><button data-remove-category="${esc(c.id)}">Kategoriyi sil</button></div>`).join("");
@@ -662,7 +864,7 @@ $("save").onclick = async () => {
       throw Error(result.error || ("Kayıt başarısız (HTTP " + r.status + ")."));
     }
     dirty = false;
-    setStatus("saveStatus", "Kaydedildi ✓ Herkes yeni puanları görebilir.", "ok");
+    setStatus("saveStatus", "Kaydedildi ✓ Herkes yeni puanları ve PP'leri görebilir.", "ok");
   } catch (e) {
     setStatus("saveStatus", e.message, "err");
   }
@@ -685,6 +887,6 @@ $("disconnect").onclick = () => {
   if (password) showEditor(password);
 })();
 </script>
-<script src="assets/edits.js"></script>
+<script src="assets/edits.js?v=3"></script>
 </body>
 </html>
