@@ -4,6 +4,12 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>squad // saygınlık</title>
+<meta name="description" content="Squad saygınlık tablosu, YKS geri sayımı ve video galerisi.">
+<meta name="theme-color" content="#08090c">
+<meta property="og:title" content="squad // saygınlık &amp; videolar">
+<meta property="og:description" content="Ceza &amp; saygınlık puanları ve squad video arşivi.">
+<meta property="og:type" content="website">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <style>
@@ -83,6 +89,10 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   border-radius: 999px;
   font: 500 0.82rem "Inter", sans-serif;
   cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
   transition: all 0.18s ease;
 }
 .site-nav button:hover { color: var(--ink); }
@@ -90,6 +100,18 @@ body { min-height: 100vh; display: flex; flex-direction: column; }
   background: var(--accent);
   color: #140f03;
   font-weight: 600;
+}
+.nav-badge {
+  font: 700 0.68rem "JetBrains Mono", monospace;
+  background: var(--red);
+  color: #fff;
+  padding: 0.1rem 0.42rem;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+.site-nav button[aria-selected="true"] .nav-badge {
+  background: #140f03;
+  color: var(--accent);
 }
 
 /* Genel Butonlar */
@@ -433,7 +455,7 @@ footer {
   .member-head { flex-wrap: wrap; }
 }
 </style>
-<link rel="stylesheet" href="assets/edits.css?v=3">
+<link rel="stylesheet" href="assets/edits.css?v=4">
 </head>
 <body>
 
@@ -442,7 +464,7 @@ footer {
     <div class="brand">squad<span>_</span></div>
     <nav class="site-nav" aria-label="Site bölümleri">
       <button id="navHome" aria-selected="true">Ana sayfa</button>
-      <button id="navEdits" aria-selected="false">Videolar</button>
+      <button id="navEdits" aria-selected="false">Videolar <span id="pendingBadge" class="nav-badge hidden">0</span></button>
     </nav>
     <button id="adminTrigger" class="small" title="Yönetici paneli">⚙ Yönetici</button>
   </div>
@@ -550,6 +572,10 @@ footer {
 
       <div class="toolbar" style="margin-bottom:1rem">
         <input class="field" id="videoSearch" placeholder="Video başlığı veya açıklama ara...">
+        <select class="field" id="videoSort" aria-label="Video sıralama" style="max-width:220px">
+          <option value="newest">En yeni</option>
+          <option value="likes">En çok beğenilen</option>
+        </select>
       </div>
 
       <p id="galleryStatus" class="status"></p>
@@ -612,6 +638,12 @@ const MAX_AVATAR_BYTES = 5 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const TOKEN_KEY = "squad_score_admin_password";
 let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
+
+window.addEventListener("beforeunload", e => {
+  if (!dirty) return;
+  e.preventDefault();
+  e.returnValue = "";
+});
 
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function setStatus(id, msg, type = "") { const el = $(id); el.textContent = msg; el.className = "status " + type; }
@@ -794,6 +826,7 @@ function renderCategories() {
 $("search").addEventListener("input", render);
 $("sort").addEventListener("change", render);
 $("adminTrigger").onclick = () => {
+  if (location.hash) history.pushState(null, "", location.pathname + location.search);
   $("homeView").hidden = false;
   $("editsView").hidden = true;
   $("navHome").setAttribute("aria-selected", "true");
@@ -887,6 +920,6 @@ $("disconnect").onclick = () => {
   if (password) showEditor(password);
 })();
 </script>
-<script src="assets/edits.js?v=3"></script>
+<script src="assets/edits.js?v=4"></script>
 </body>
 </html>
