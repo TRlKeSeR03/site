@@ -47,7 +47,9 @@
     {
       "id": "7e0b6f75-5ca9-4bfb-9fff-7a90bd4e3536",
       "name": "Ozibey",
-      "scores": {},
+      "scores": {
+        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 1
+      },
       "avatar": {
         "type": "video",
         "v": 1798141228704
