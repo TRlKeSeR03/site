@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=1">
+<link rel="stylesheet" href="assets/style.css?v=2">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/og-cover.png">
 <link rel="stylesheet" href="assets/edits.css?v=6">
@@ -59,6 +59,13 @@
         </select>
       </div>
       <div id="members"><p class="empty">Veriler yükleniyor...</p></div>
+      <div id="memberScoreSaveBox" class="member-score-save hidden">
+        <div id="memberPendingNotes"></div>
+        <div style="display:flex;gap:0.5rem;align-items:center;flex-wrap:wrap;margin-top:0.65rem">
+          <button type="button" class="primary small" id="memberSaveScoresBtn">Puan değişikliklerini kaydet</button>
+        </div>
+        <p id="memberSaveStatus" class="status"></p>
+      </div>
       <p id="publicStatus" class="status"></p>
     </section>
 
@@ -96,6 +103,7 @@
           <select class="field" id="pollKind">
             <option value="score">Puanlama anketi (hedef üye &amp; kategori)</option>
             <option value="general">Normal anket (soru &amp; seçenekler · tüm üyeler)</option>
+            <option value="discussion">Tartışma / Fikir (seçeneksiz · sadece yorum &amp; upvote)</option>
           </select>
         </label>
 
@@ -134,20 +142,20 @@
         </div>
 
         <div id="pollGeneralFields" hidden>
-          <label>Anket sorusu
+          <label><span id="pollQuestionLabel">Anket sorusu</span>
             <input class="field" id="pollQuestion" maxlength="200" placeholder="Örn. Bu akşam hangi oyunu oynayalım?">
           </label>
           <label>Açıklama (isteğe bağlı)
-            <input class="field" id="pollGeneralDesc" maxlength="400" placeholder="Kısa not...">
+            <input class="field" id="pollGeneralDesc" maxlength="500" placeholder="Kısa not...">
           </label>
-          <div style="margin-bottom:0.65rem">
+          <div id="pollOptionsWrap" style="margin-bottom:0.65rem">
             <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem">
               <span style="font-size:0.78rem;color:var(--muted)">Seçenekler (2–8 adet)</span>
               <button type="button" class="small mini-link-btn" id="addPollOptionBtn">+ Seçenek ekle</button>
             </div>
             <div id="pollOptionsList"></div>
           </div>
-          <p class="muted" style="font-size:0.76rem;margin:0 0 0.7rem">Giriş yapan tüm üyeler oy kullanabilir (oylar açık görünür).</p>
+          <p id="pollGeneralHint" class="muted" style="font-size:0.76rem;margin:0 0 0.7rem">Giriş yapan tüm üyeler oy kullanabilir (oylar açık görünür).</p>
         </div>
 
         <label>Bitiş süresi (isteğe bağlı)
@@ -275,75 +283,100 @@
         <p id="authStatus" class="status"></p>
       </div>
       <div id="editor" class="hidden">
-        <div class="admin-section" style="border-top:0;padding-top:0;margin-top:0">
-          <strong>Üye ekle</strong>
-          <div class="toolbar" style="margin-top:.65rem">
-            <input class="field" id="newMember" placeholder="Üye adı">
-            <button class="primary" id="addMember">Üye ekle</button>
-          </div>
+        <div class="admin-tabs" role="tablist" aria-label="Yönetici sekmeleri">
+          <button type="button" class="admin-tab-btn" data-admin-tab="general" aria-selected="true">Genel</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="members" aria-selected="false">Üyeler &amp; İzinler</button>
+          <button type="button" class="admin-tab-btn" data-admin-tab="publish" aria-selected="false">Duyuru &amp; Sürüm</button>
         </div>
-        <div class="admin-section">
-          <strong>Yeni kategori &amp; katsayı</strong>
-          <p class="muted">Her kategoriye puan çarpanı (katsayı) verebilir, mevcutları aşağıdan güncelleyebilirsin.</p>
-          <div class="toolbar">
-            <input class="field" id="newCategory" placeholder="Kategori adı">
-            <select class="field" id="newCategoryType" aria-label="Kategori puan türü" style="max-width:155px">
-              <option value="positive">Pozitif (+)</option>
-              <option value="negative">Negatif (−)</option>
-            </select>
-            <input class="field" id="newCategoryWeight" type="number" step="0.5" min="0.1" value="1" placeholder="Katsayı" title="Puan katsayısı (çarpan)" style="max-width:105px">
-            <button class="primary" id="addCategory">Kategori ekle</button>
-          </div>
-          <div id="categoryAdmin"></div>
-        </div>
-        <div class="admin-section">
-          <strong>Üye şifreleri (anket oylaması)</strong>
-          <p class="muted">Üyelere geçici şifre tanımla veya şifresini unutanı sıfırla. Şifreler SHA-256 ile şifrelenerek saklanır, kimse açık göremez.</p>
-          <div class="toolbar">
-            <select class="field" id="pinMemberSelect" aria-label="Üye seç"></select>
-            <input class="field" id="pinValue" maxlength="32" placeholder="Yeni / geçici şifre (en az 4 karakter)">
-            <button class="primary" id="savePinBtn" type="button">Şifre ata</button>
-          </div>
-          <p id="pinStatus" class="status" style="margin-bottom:0.5rem"></p>
-          <div id="pinList"></div>
-        </div>
-        <div class="admin-section">
-          <strong>Bildirim / Duyuru gönder (Chrome)</strong>
-          <p class="muted" id="pushAdminCount">Abone sayısı kontrol ediliyor...</p>
-          <input class="field" id="pushTitle" maxlength="80" placeholder="Başlık (örn. squad Duyuru)" value="squad">
-          <input class="field" id="pushBody" maxlength="240" placeholder="Mesaj (örn. Yeni anket açıldı, oy verin!)">
-          <select class="field" id="pushUrl" aria-label="Bildirim bağlantısı">
-            <option value="./#anketler">Tıklayınca: Anketler sekmesini aç</option>
-            <option value="./#medya">Tıklayınca: Medya sekmesini aç</option>
-            <option value="./">Tıklayınca: Ana sayfayı aç</option>
-          </select>
-          <button class="primary small" id="sendPushBtn" type="button">🔔 Tek seferlik bildirim gönder</button>
-          <p id="pushAdminStatus" class="status"></p>
-        </div>
-        <div class="admin-section">
-          <strong>Güncelleme / Changelog yayınla</strong>
-          <p class="muted">Yayınladığında siteyi ilk açan herkese 1 kez yenilikler penceresi çıkar ve Geçmiş (Logs) listesine işlenir.</p>
-          <div class="toolbar">
-            <input class="field" id="clVersionInput" maxlength="24" placeholder="Sürüm (örn. v2.6)" style="max-width:140px">
-            <input class="field" id="clTitleInput" maxlength="100" placeholder="Başlık (örn. Yeni özellikler)">
-          </div>
-          <textarea class="field" id="clItemsInput" rows="4" placeholder="Her satıra bir yenilik yaz...&#10;Örn. Anketlere yorum özelliği eklendi&#10;Örn. Puan geçmişi eklendi"></textarea>
-          <label class="inline-check">
-            <input type="checkbox" id="clNotifyInput">
-            <span>Bildirim abonelerine Chrome bildirimi gönder</span>
-          </label>
-          <div>
-            <button class="primary small" id="publishChangelogBtn" type="button">✨ Güncellemeyi yayınla</button>
-          </div>
-          <p id="clAdminStatus" class="status"></p>
-        </div>
-        <div class="admin-section">
+
+        <!-- Sekme 1: Genel (Puanlar, Üye & Kategori) -->
+        <div class="admin-tab-pane" id="adminTabGeneral">
           <div id="pendingScoreNotes" class="pending-notes hidden"></div>
-          <button class="primary" id="save">Değişiklikleri kaydet</button>
-          <button id="disconnect">Bağlantıyı kes</button>
-          <p id="saveStatus" class="status"></p>
+          <div class="admin-section" style="border-top:0;padding-top:0;margin-top:0">
+            <strong>Üye ekle</strong>
+            <div class="toolbar" style="margin-top:.65rem">
+              <input class="field" id="newMember" placeholder="Üye adı">
+              <button class="primary" id="addMember">Üye ekle</button>
+            </div>
+          </div>
+          <div class="admin-section">
+            <strong>Yeni kategori &amp; katsayı</strong>
+            <p class="muted">Her kategoriye puan çarpanı (katsayı) verebilir, mevcutları aşağıdan güncelleyebilirsin.</p>
+            <div class="toolbar">
+              <input class="field" id="newCategory" placeholder="Kategori adı">
+              <select class="field" id="newCategoryType" aria-label="Kategori puan türü" style="max-width:155px">
+                <option value="positive">Pozitif (+)</option>
+                <option value="negative">Negatif (−)</option>
+              </select>
+              <input class="field" id="newCategoryWeight" type="number" step="0.5" min="0.1" value="1" placeholder="Katsayı" title="Puan katsayısı (çarpan)" style="max-width:105px">
+              <button class="primary" id="addCategory">Kategori ekle</button>
+            </div>
+            <div id="categoryAdmin"></div>
+          </div>
+        </div>
+
+        <!-- Sekme 2: Üye Şifreleri & Özel İzinler -->
+        <div class="admin-tab-pane hidden" id="adminTabMembers">
+          <div class="admin-section" style="border-top:0;padding-top:0;margin-top:0">
+            <strong>Üye özel izinleri</strong>
+            <p class="muted">Tam yönetici yapmadan istediğin üyeye belirli bölümlerde yetki ver. Değişiklikler anında kaydedilir.</p>
+            <div id="permList"><p class="empty" style="margin:0">Yükleniyor...</p></div>
+            <p id="permStatus" class="status"></p>
+          </div>
+          <div class="admin-section">
+            <strong>Üye şifreleri (giriş &amp; oylama)</strong>
+            <p class="muted">Üyelere geçici şifre tanımla veya şifresini unutanı sıfırla. Şifreler SHA-256 ile saklanır.</p>
+            <div class="toolbar">
+              <select class="field" id="pinMemberSelect" aria-label="Üye seç"></select>
+              <input class="field" id="pinValue" maxlength="32" placeholder="Yeni / geçici şifre (en az 4 karakter)">
+              <button class="primary" id="savePinBtn" type="button">Şifre ata</button>
+            </div>
+            <p id="pinStatus" class="status" style="margin-bottom:0.5rem"></p>
+            <div id="pinList"></div>
+          </div>
+        </div>
+
+        <!-- Sekme 3: Bildirim & Changelog -->
+        <div class="admin-tab-pane hidden" id="adminTabPublish">
+          <div class="admin-section" style="border-top:0;padding-top:0;margin-top:0">
+            <strong>Bildirim / Duyuru gönder (Chrome)</strong>
+            <p class="muted" id="pushAdminCount">Abone sayısı kontrol ediliyor...</p>
+            <input class="field" id="pushTitle" maxlength="80" placeholder="Başlık (örn. squad Duyuru)" value="squad">
+            <input class="field" id="pushBody" maxlength="240" placeholder="Mesaj (örn. Yeni anket açıldı, oy verin!)">
+            <select class="field" id="pushUrl" aria-label="Bildirim bağlantısı">
+              <option value="./#anketler">Tıklayınca: Anketler sekmesini aç</option>
+              <option value="./#medya">Tıklayınca: Medya sekmesini aç</option>
+              <option value="./">Tıklayınca: Ana sayfayı aç</option>
+            </select>
+            <button class="primary small" id="sendPushBtn" type="button">🔔 Tek seferlik bildirim gönder</button>
+            <p id="pushAdminStatus" class="status"></p>
+          </div>
+          <div class="admin-section">
+            <strong>Güncelleme / Changelog yayınla</strong>
+            <p class="muted">Yayınladığında siteyi ilk açan herkese 1 kez yenilikler penceresi çıkar ve Geçmiş (Logs) listesine işlenir.</p>
+            <div class="toolbar">
+              <input class="field" id="clVersionInput" maxlength="24" placeholder="Sürüm (örn. v2.6)" style="max-width:140px">
+              <input class="field" id="clTitleInput" maxlength="100" placeholder="Başlık (örn. Yeni özellikler)">
+            </div>
+            <textarea class="field" id="clItemsInput" rows="4" placeholder="Her satıra bir yenilik yaz...&#10;Örn. Anketlere yorum özelliği eklendi&#10;Örn. Puan geçmişi eklendi"></textarea>
+            <label class="inline-check">
+              <input type="checkbox" id="clNotifyInput">
+              <span>Bildirim abonelerine Chrome bildirimi gönder</span>
+            </label>
+            <div>
+              <button class="primary small" id="publishChangelogBtn" type="button">✨ Güncellemeyi yayınla</button>
+            </div>
+            <p id="clAdminStatus" class="status"></p>
+          </div>
         </div>
       </div>
+    </div>
+    <div id="adminModalFoot" class="admin-modal-foot hidden">
+      <div class="admin-foot-actions">
+        <button class="primary small" id="save">Değişiklikleri kaydet</button>
+        <button class="small" id="disconnect">Bağlantıyı kes</button>
+      </div>
+      <p id="saveStatus" class="status" style="margin-top:0.4rem"></p>
     </div>
   </div>
 </div>
@@ -369,6 +402,7 @@
       <div id="memberLoggedBox" class="hidden">
         <p style="margin-top:0">Giriş yapıldı: <strong id="memberLoggedName" style="color:var(--green)"></strong></p>
         <p class="muted">Yetki verilen anketlerde oy kullanabilir ve kendi profil fotoğrafını/videonu değiştirebilirsin.</p>
+        <div id="memberMyPerms" class="my-perms-wrap hidden"></div>
         <div class="admin-section">
           <strong>Profil fotoğrafı / videosu</strong>
           <p class="muted" style="margin:0.35rem 0 0.6rem">JPG, PNG, WebP, GIF, MP4 veya WebM · Maks. 10 MB</p>
@@ -490,9 +524,9 @@
 
 <footer>squad // saygınlık, anket &amp; medya · <button type="button" id="changelogTrigger" class="footer-link">✨ Yenilikler</button></footer>
 
-<script src="assets/core.js?v=2"></script>
-<script src="assets/polls-logs.js?v=1"></script>
-<script src="assets/social.js?v=2"></script>
+<script src="assets/core.js?v=3"></script>
+<script src="assets/polls-logs.js?v=2"></script>
+<script src="assets/social.js?v=3"></script>
 <script src="assets/edits.js?v=7"></script>
 </body>
 </html>
