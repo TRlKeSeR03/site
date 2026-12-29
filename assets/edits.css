@@ -127,3 +127,208 @@
 .edit-actions .like-btn { font-variant-numeric: tabular-nums; }
 .edit-actions .like-btn.liked { color: var(--accent); border-color: rgba(255, 176, 46, 0.45); background: var(--accent-dim); }
 .edit-card.highlight { border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-dim); }
+
+
+/* Fotoğraf kartı görünümü */
+.edit-card img.media-thumb {
+  display: block;
+  width: 100%;
+  height: 220px;
+  background: #000;
+  object-fit: cover;
+  cursor: zoom-in;
+  transition: transform 0.25s ease;
+}
+.edit-card img.media-thumb:hover {
+  transform: scale(1.03);
+}
+.media-thumb-wrap {
+  position: relative;
+  overflow: hidden;
+  background: #000;
+}
+.media-type-badge {
+  position: absolute;
+  top: 0.55rem;
+  left: 0.55rem;
+  font: 700 0.62rem "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  padding: 0.2rem 0.48rem;
+  border-radius: 6px;
+  background: rgba(8, 9, 12, 0.78);
+  color: var(--ink);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  pointer-events: none;
+  backdrop-filter: blur(6px);
+}
+.media-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.folder-chip {
+  font: 500 0.68rem "JetBrains Mono", monospace;
+  color: var(--accent);
+  background: var(--accent-dim);
+  padding: 0.14rem 0.45rem;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.folder-chip:hover {
+  filter: brightness(1.12);
+}
+
+/* Klasör Gezintisi (Breadcrumb) */
+.media-head-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+.media-breadcrumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-bottom: 1rem;
+  padding: 0.55rem 0.75rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.crumb-btn {
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.22rem 0.5rem;
+  border-radius: 7px;
+  font: 500 0.8rem "Inter", sans-serif;
+}
+.crumb-btn:hover {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+.crumb-btn.active {
+  color: var(--ink);
+  font-weight: 600;
+  cursor: default;
+  background: rgba(255, 255, 255, 0.05);
+}
+.crumb-sep {
+  color: var(--muted);
+  font-size: 0.78rem;
+  opacity: 0.6;
+}
+
+/* Klasör Oluşturma Formu */
+.folder-form {
+  margin-bottom: 1rem;
+  padding: 0.9rem 1rem;
+  background: var(--bg);
+  border: 1px solid rgba(255, 176, 46, 0.3);
+  border-radius: 12px;
+}
+.folder-form .toolbar {
+  margin-bottom: 0;
+}
+
+/* Klasör Kartları */
+.folder-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 220px), 1fr));
+  gap: 0.75rem;
+  margin-bottom: 1.25rem;
+}
+.folder-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.78rem 0.9rem;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.02);
+  transition: border-color 0.16s ease, background 0.16s ease, transform 0.14s ease;
+}
+.folder-card:hover {
+  border-color: rgba(255, 176, 46, 0.42);
+  background: var(--surface-2);
+  transform: translateY(-1px);
+}
+.folder-card-main {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-width: 0;
+  flex: 1;
+  border: 0;
+  background: transparent;
+  padding: 0;
+  text-align: left;
+  color: var(--ink);
+}
+.folder-card-main:hover {
+  border: 0;
+  color: var(--accent);
+}
+.folder-icon {
+  font-size: 1.35rem;
+  flex-shrink: 0;
+  line-height: 1;
+}
+.folder-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.folder-name {
+  font-size: 0.88rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.folder-count {
+  font: 500 0.68rem "JetBrains Mono", monospace;
+  color: var(--muted);
+  margin-top: 0.15rem;
+}
+.folder-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.28rem;
+  flex-shrink: 0;
+}
+.folder-card-actions button {
+  padding: 0.28rem 0.45rem;
+  font-size: 0.72rem;
+  border-radius: 7px;
+}
+.folder-card-actions .danger {
+  color: #ff8d8d;
+}
+.folder-card-actions .danger:hover {
+  border-color: var(--red);
+  color: var(--red);
+}
+
+.media-section-label {
+  font: 600 0.68rem "JetBrains Mono", monospace;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+  margin: 0.25rem 0 0.6rem;
+}
+.search-hint {
+  font: 500 0.76rem "JetBrains Mono", monospace;
+  color: var(--accent);
+  margin: 0 0 0.75rem;
+}
+
+@media (max-width: 680px) {
+  .edit-card img.media-thumb {
+    height: 200px;
+  }
+  .folder-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
