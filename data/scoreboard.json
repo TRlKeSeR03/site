@@ -13,11 +13,6 @@
       "id": "5cb674b2-e088-43d0-9a8f-d14c0c7b83a0",
       "name": "Gay",
       "type": "negative"
-    },
-    {
-      "id": "a36b4560-0e72-4063-842d-d6261f784fa1",
-      "name": "Mecburi",
-      "type": "positive"
     }
   ],
   "members": [
@@ -69,9 +64,7 @@
     {
       "id": "3d4ca25a-b5f5-4c0b-ad04-07ea2f914eae",
       "name": "İsmail",
-      "scores": {
-        "a36b4560-0e72-4063-842d-d6261f784fa1": 0
-      }
+      "scores": {}
     },
     {
       "id": "a095f07f-ab50-4fa0-b1ca-2d8b5e92017a",
@@ -88,8 +81,7 @@
       "id": "b76f1933-84a6-4cb9-aba6-d5223e7e36b6",
       "name": "Milhanbey",
       "scores": {
-        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 0,
-        "a36b4560-0e72-4063-842d-d6261f784fa1": 7
+        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 0
       }
     },
     {
