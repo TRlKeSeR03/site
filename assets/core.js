@@ -398,7 +398,22 @@ $("adminTrigger").onclick = () => {
 $("adminModalClose").onclick = closeAdminModal;
 $("adminPanel").onclick = e => { if (e.target === $("adminPanel")) closeAdminModal(); };
 
-function showEditor(password) {
+async function verifyAdminPassword(password) {
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/pins", {
+      headers: { "X-Admin-Password": password },
+      cache: "no-store"
+    });
+    if (r.status === 401) return { ok: false, invalid: true };
+    if (!r.ok) return { ok: false, invalid: false, error: "Sunucu yanıt vermedi (HTTP " + r.status + ")." };
+    const res = await r.json().catch(() => ({}));
+    return { ok: true, pins: res.pins || {} };
+  } catch {
+    return { ok: false, invalid: false, error: "Bağlantı kurulamadı. Tekrar dene." };
+  }
+}
+
+function showEditor(password, preloadedPins = null) {
   localStorage.setItem(TOKEN_KEY, password);
   isAdmin = true;
   $("adminTrigger").classList.add("admin-active-btn");
@@ -407,18 +422,32 @@ function showEditor(password) {
   setStatus("authStatus", "");
   $("pollAddToggle").classList.remove("hidden");
   render();
-  loadMemberPins();
+  if (preloadedPins) {
+    memberPins = preloadedPins;
+    renderPinList();
+  } else {
+    loadMemberPins();
+  }
   loadPushAdminInfo();
   renderLogs();
   renderPolls();
   refreshOpenCommentsUI();
-  setStatus("saveStatus", "Şifre kaydetme sırasında doğrulanacak.");
+  setStatus("saveStatus", "Yönetici girişi doğrulandı ✓", "ok");
 }
 
-$("connect").onclick = () => {
+$("connect").onclick = async () => {
   const password = $("token").value;
   if (!password.trim()) { setStatus("authStatus", "Yönetici şifresini gir.", "err"); return; }
-  showEditor(password);
+  const btn = $("connect");
+  btn.disabled = true;
+  setStatus("authStatus", "Şifre kontrol ediliyor...");
+  const check = await verifyAdminPassword(password);
+  btn.disabled = false;
+  if (!check.ok) {
+    setStatus("authStatus", check.invalid ? "Yönetici şifresi yanlış." : (check.error || "Doğrulama başarısız."), "err");
+    return;
+  }
+  showEditor(password, check.pins);
 };
 $("token").addEventListener("keydown", e => { if (e.key === "Enter") $("connect").click(); });
 

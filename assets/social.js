@@ -558,7 +558,14 @@ async function loadChangelog() {
 (async () => {
   await loadData();
   const password = localStorage.getItem(TOKEN_KEY);
-  if (password) showEditor(password);
+  if (password) {
+    const check = await verifyAdminPassword(password);
+    if (check.ok) {
+      showEditor(password, check.pins);
+    } else if (check.invalid) {
+      localStorage.removeItem(TOKEN_KEY);
+    }
+  }
   updateMemberUI();
   await Promise.all([loadPolls(), loadLogs(), loadChangelog()]);
   refreshPushUI();
