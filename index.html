@@ -808,7 +808,16 @@ footer {
       </div>
       <div id="memberLoggedBox" class="hidden">
         <p style="margin-top:0">Giriş yapıldı: <strong id="memberLoggedName" style="color:var(--green)"></strong></p>
-        <p class="muted">Sana yetki verilen anketlerde oy kullanabilirsin.</p>
+        <p class="muted">Yetki verilen anketlerde oy kullanabilir ve kendi profil fotoğrafını/videonu değiştirebilirsin.</p>
+        <div class="admin-section">
+          <strong>Profil fotoğrafı / videosu</strong>
+          <p class="muted" style="margin:0.35rem 0 0.6rem">JPG, PNG, WebP, GIF, MP4 veya WebM · Maks. 10 MB</p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+            <button class="primary small" id="memberPpUploadBtn" type="button">📷 PP Ekle / Değiştir</button>
+            <button class="small hidden" id="memberPpRemoveBtn" type="button" style="color:#ff8d8d">PP Kaldır</button>
+          </div>
+          <p id="memberPpStatus" class="status"></p>
+        </div>
         <div class="admin-section">
           <strong>Şifre değiştir</strong>
           <input class="field" type="password" id="memberCurrentPin" placeholder="Mevcut şifre" autocomplete="current-password" style="margin-top:0.55rem">
@@ -935,7 +944,14 @@ function render() {
     renderCategories();
     return;
   }
-  host.innerHTML = ms.map(m => `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${isAdmin ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button></div>` : ""}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${isAdmin ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${isAdmin ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`).join("");
+  const memberAuth = getMemberAuth();
+  host.innerHTML = ms.map(m => {
+    const canEditPp = isAdmin || (memberAuth && memberAuth.memberId === m.id);
+    const bar = canEditPp
+      ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}${isAdmin ? `<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div>`
+      : "";
+    return `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${bar}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${isAdmin ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${isAdmin ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`;
+  }).join("");
 
   host.querySelectorAll("[data-pp-open]").forEach(el => el.onclick = e => {
     e.preventDefault();
@@ -952,21 +968,7 @@ function render() {
 
   host.querySelectorAll("[data-pp-remove]").forEach(b => b.onclick = async () => {
     const m = data.members.find(x => x.id === b.dataset.ppRemove);
-    if (!m || !confirm(`${m.name} adlı üyenin PP'si kaldırılsın mı?`)) return;
-    const password = localStorage.getItem(TOKEN_KEY) || "";
-    try {
-      const r = await fetch(`${AVATAR_API}/${encodeURIComponent(m.id)}`, {
-        method: "DELETE",
-        headers: { "X-Admin-Password": password }
-      });
-      if (!r.ok) throw Error("PP silinemedi.");
-      delete m.avatar;
-      dirty = true;
-      render();
-      setStatus("saveStatus", "PP kaldırıldı. Kalıcı olması için 'Değişiklikleri kaydet'e bas.");
-    } catch (e) {
-      alert(e.message);
-    }
+    await removeAvatarForMember(m);
   });
 
   host.querySelectorAll("[data-score]").forEach(b => b.onclick = () => {
@@ -991,6 +993,51 @@ function render() {
   renderCategories();
 }
 
+function avatarAuthHeaders(memberId) {
+  if (isAdmin) {
+    return { mode: "admin", headers: { "X-Admin-Password": localStorage.getItem(TOKEN_KEY) || "" } };
+  }
+  const auth = getMemberAuth();
+  if (auth && auth.memberId === memberId) {
+    return { mode: "member", headers: { "X-Member-Id": auth.memberId, "X-Member-Pin": auth.pin } };
+  }
+  return null;
+}
+
+async function removeAvatarForMember(m) {
+  if (!m || !confirm(`${m.name} adlı üyenin PP'si kaldırılsın mı?`)) return;
+  const authInfo = avatarAuthHeaders(m.id);
+  if (!authInfo) { alert("Bu işlem için giriş yapmalısın."); return; }
+  const isSelf = authInfo.mode === "member";
+  if (isSelf) {
+    setStatus("publicStatus", "PP kaldırılıyor...");
+    setStatus("memberPpStatus", "PP kaldırılıyor...");
+  }
+  try {
+    const r = await fetch(`${AVATAR_API}/${encodeURIComponent(m.id)}`, {
+      method: "DELETE",
+      headers: authInfo.headers
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "PP silinemedi.");
+    delete m.avatar;
+    if (!res.saved) dirty = true;
+    render();
+    if (res.saved) {
+      setStatus("publicStatus", "PP'n kaldırıldı ✓", "ok");
+      setStatus("memberPpStatus", "PP'n kaldırıldı ✓", "ok");
+    } else {
+      setStatus("saveStatus", "PP kaldırıldı. Kalıcı olması için 'Değişiklikleri kaydet'e bas.");
+    }
+  } catch (e) {
+    if (isSelf) {
+      setStatus("publicStatus", e.message, "err");
+      setStatus("memberPpStatus", e.message, "err");
+    }
+    alert(e.message);
+  }
+}
+
 $("avatarPicker").onchange = async e => {
   const file = e.target.files[0];
   if (!file || !avatarTargetId) return;
@@ -1000,25 +1047,42 @@ $("avatarPicker").onchange = async e => {
   }
   const m = data.members.find(x => x.id === avatarTargetId);
   if (!m) return;
-  const password = localStorage.getItem(TOKEN_KEY) || "";
-  setStatus("saveStatus", `${m.name} için PP yükleniyor...`);
+  const authInfo = avatarAuthHeaders(m.id);
+  if (!authInfo) { alert("Bu işlem için giriş yapmalısın."); return; }
+  const isSelf = authInfo.mode === "member";
+  if (isSelf) {
+    setStatus("publicStatus", "PP yükleniyor...");
+    setStatus("memberPpStatus", "PP yükleniyor...");
+  } else {
+    setStatus("saveStatus", `${m.name} için PP yükleniyor...`);
+  }
   try {
     const r = await fetch(`${AVATAR_API}/${encodeURIComponent(m.id)}`, {
       method: "POST",
       headers: {
-        "X-Admin-Password": password,
+        ...authInfo.headers,
         "Content-Type": file.type || "image/jpeg"
       },
       body: file
     });
     const res = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(res.error || "PP yüklenemedi.");
-    m.avatar = { type: res.type, v: Date.now() };
-    dirty = true;
+    m.avatar = { type: res.type, v: res.v || Date.now() };
+    if (!res.saved) dirty = true;
     render();
-    setStatus("saveStatus", `${m.name} PP'si yüklendi ✓ Kalıcı olması için 'Değişiklikleri kaydet'e bas.`, "ok");
+    if (res.saved) {
+      setStatus("publicStatus", "PP'n güncellendi ✓", "ok");
+      setStatus("memberPpStatus", "PP'n güncellendi ✓", "ok");
+    } else {
+      setStatus("saveStatus", `${m.name} PP'si yüklendi ✓ Kalıcı olması için 'Değişiklikleri kaydet'e bas.`, "ok");
+    }
   } catch (err) {
-    setStatus("saveStatus", err.message, "err");
+    if (isSelf) {
+      setStatus("publicStatus", err.message, "err");
+      setStatus("memberPpStatus", err.message, "err");
+    } else {
+      setStatus("saveStatus", err.message, "err");
+    }
     alert(err.message);
   }
 };
@@ -1208,11 +1272,14 @@ function updateMemberUI() {
     $("memberLoginBox").classList.add("hidden");
     $("memberLoggedBox").classList.remove("hidden");
     $("memberLoggedName").textContent = label;
+    if (m && m.avatar) $("memberPpRemoveBtn").classList.remove("hidden");
+    else $("memberPpRemoveBtn").classList.add("hidden");
   } else {
     trigger.textContent = "👤 Üye";
     trigger.classList.remove("member-active-btn");
     $("memberLoginBox").classList.remove("hidden");
     $("memberLoggedBox").classList.add("hidden");
+    $("memberPpRemoveBtn").classList.add("hidden");
   }
 }
 
@@ -1253,6 +1320,7 @@ $("memberLoginBtn").onclick = async () => {
     setStatus("memberLoginStatus", "");
     updateMemberUI();
     closeMemberModal();
+    render();
     renderPolls();
   } catch (e) {
     setStatus("memberLoginStatus", e.message, "err");
@@ -1260,11 +1328,28 @@ $("memberLoginBtn").onclick = async () => {
 };
 $("memberLoginPin").addEventListener("keydown", e => { if (e.key === "Enter") $("memberLoginBtn").click(); });
 
+$("memberPpUploadBtn").onclick = () => {
+  const auth = getMemberAuth();
+  if (!auth) return;
+  avatarTargetId = auth.memberId;
+  $("avatarPicker").value = "";
+  $("avatarPicker").click();
+};
+
+$("memberPpRemoveBtn").onclick = async () => {
+  const auth = getMemberAuth();
+  if (!auth) return;
+  const m = data.members.find(x => x.id === auth.memberId);
+  await removeAvatarForMember(m);
+};
+
 $("memberLogoutBtn").onclick = () => {
   localStorage.removeItem(MEMBER_AUTH_KEY);
   setStatus("memberChangePinStatus", "");
+  setStatus("memberPpStatus", "");
   updateMemberUI();
   closeMemberModal();
+  render();
   renderPolls();
 };
 
