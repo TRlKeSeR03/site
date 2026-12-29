@@ -75,7 +75,9 @@
     {
       "id": "3d4ca25a-b5f5-4c0b-ad04-07ea2f914eae",
       "name": "İsmail",
-      "scores": {}
+      "scores": {
+        "a36b4560-0e72-4063-842d-d6261f784fa1": 0
+      }
     },
     {
       "id": "a095f07f-ab50-4fa0-b1ca-2d8b5e92017a",
