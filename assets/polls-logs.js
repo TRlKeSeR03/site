@@ -604,7 +604,9 @@ function renderPolls() {
 
 async function loadPolls() {
   try {
-    const r = await fetch(POLLS_API + "?_=" + Date.now(), { cache: "no-store" });
+    const headers = pollManageHeaders() || {};
+    const r = await fetch(POLLS_API + "?_=" + Date.now(), { headers, cache: "no-store" });
+    if (r.status === 401) { pollsData = []; return; }
     if (!r.ok) throw Error("Anketler yüklenemedi.");
     const res = await r.json();
     pollsData = Array.isArray(res.polls) ? res.polls : [];
@@ -722,7 +724,13 @@ $("clearLogsBtn")?.addEventListener("click", async () => {
 
 async function loadLogs() {
   try {
-    const r = await fetch(LOGS_API + "?_=" + Date.now(), { cache: "no-store" });
+    const h = {};
+    const t = localStorage.getItem(TOKEN_KEY) || "";
+    const m = getMemberAuth();
+    if (t) h["X-Admin-Password"] = t;
+    else if (m) { h["X-Member-Id"] = m.memberId; h["X-Member-Pin"] = m.pin; }
+    const r = await fetch(LOGS_API + "?_=" + Date.now(), { headers: h, cache: "no-store" });
+    if (r.status === 401) { logsData = []; return; }
     if (!r.ok) throw Error("Geçmiş yüklenemedi.");
     const res = await r.json();
     logsData = Array.isArray(res.logs) ? res.logs : [];

@@ -733,6 +733,13 @@
 
   async function load() {
     try {
+      if (!token() && !memberAuth()) {
+        publicItems = [];
+        folders = [];
+        renderMediaView();
+        updatePendingBadge(0);
+        return;
+      }
       const d = await api();
       admin = !!d.admin;
       publicItems = d.videos || [];

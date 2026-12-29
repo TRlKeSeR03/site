@@ -86,9 +86,36 @@ $("ppModalClose").onclick = closePpModal;
 $("ppModal").onclick = e => { if (e.target === $("ppModal")) closePpModal(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape") { closePpModal(); closeAdminModal(); closeMemberModal(); closePushModal(); closeCommentsModal(); closeChangelogModal(); } });
 
+
+function updateAuthGateUI() {
+  const authed = isAdmin || !!getMemberAuth();
+  $("authGateWall")?.classList.toggle("hidden", authed);
+  $("appShell")?.classList.toggle("hidden", !authed);
+  $("siteNav")?.classList.toggle("hidden", !authed);
+  $("pushTrigger")?.classList.toggle("hidden", !authed);
+}
+
+async function loadRosterForLogin() {
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/roster?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const res = await r.json().catch(() => ({}));
+    if (Array.isArray(res.members) && res.members.length && !data.members.length) {
+      data.members = res.members.map(m => ({ id: m.id, name: m.name, scores: {} }));
+      syncMemberAndPollSelects();
+    }
+  } catch {}
+}
+
 async function loadData() {
   try {
     const r = await fetch(API_URL + "?_=" + Date.now(), { cache: "no-store" });
+    if (r.status === 401) {
+      data = { categories: [], members: [] };
+      updateAuthGateUI();
+      await loadRosterForLogin();
+      return;
+    }
     if (!r.ok) throw Error("HTTP " + r.status);
     data = await r.json();
     if (!Array.isArray(data.categories)) data.categories = [];
@@ -700,6 +727,7 @@ $("disconnect").onclick = () => {
   renderLogs();
   renderPolls();
   refreshOpenCommentsUI();
+  updateAuthGateUI();
   setStatus("authStatus", "");
 };
 
@@ -760,6 +788,7 @@ function updateMemberUI() {
     $("memberMyPerms")?.classList.add("hidden");
   }
   $("pollAddToggle")?.classList.toggle("hidden", !canManagePolls());
+  updateAuthGateUI();
 }
 
 function openMemberModal() {
@@ -1131,3 +1160,25 @@ async function saveMemberPerms(memberId, perms) {
     renderPermsList();
   }
 }
+
+
+$("gateMemberBtn")?.addEventListener("click", () => openMemberModal());
+$("gateAdminBtn")?.addEventListener("click", () => openAdminModal());
+$("backupScoreboardBtn")?.addEventListener("click", () => {
+  const payload = {
+    exportedAt: new Date().toISOString(),
+    categories: data.categories || [],
+    members: data.members || []
+  };
+  const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json;charset=utf-8" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  const stamp = new Date().toISOString().slice(0, 10);
+  a.href = url;
+  a.download = `squad-scoreboard-backup-${stamp}.json`;
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  setStatus("saveStatus", "Yedek indirildi ✓", "ok");
+});

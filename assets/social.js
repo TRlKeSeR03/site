@@ -616,6 +616,12 @@ async function loadChangelog() {
     }
   }
   await fetchMyPerms();
-  await Promise.all([loadMemberTags(), loadPolls(), loadLogs(), loadChangelog()]);
-  refreshPushUI();
+  if (isAdmin || getMemberAuth()) {
+    await loadData();
+    await Promise.all([loadMemberTags(), loadPolls(), loadLogs(), loadChangelog()]);
+    refreshPushUI();
+  } else {
+    updateAuthGateUI();
+    await loadRosterForLogin();
+  }
 })();
