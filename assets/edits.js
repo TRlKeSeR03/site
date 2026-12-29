@@ -1,13 +1,24 @@
 (() => {
   const base = "https://squad-admin.ayazinlikocer.workers.dev/api/edits";
-  const MAX_BYTES = 50 * 1024 * 1024;
+  const MAX_VIDEO_BYTES = 50 * 1024 * 1024;
+  const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
+  const ALLOWED_VIDEO_TYPES = ["video/mp4", "video/webm"];
+  const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
   const $ = id => document.getElementById(id);
   const token = () => localStorage.getItem("squad_score_admin_password") || "";
-  let admin = false, editing = null, publicVideos = [], targetVideoId = null;
+
+  let admin = false;
+  let editing = null;
+  let publicItems = [];
+  let folders = [];
+  let currentFolderId = "";
+  let targetMediaId = null;
+  let movingItem = null;
 
   const headers = () => ({ "X-Admin-Password": token() });
   const status = (id, msg, type = "") => {
     const el = $(id);
+    if (!el) return;
     el.textContent = msg;
     el.className = "status " + type;
   };
@@ -63,6 +74,10 @@
     });
   }
 
+  function mediaUrlHash() {
+    return currentFolderId ? `#medya?f=${encodeURIComponent(currentFolderId)}` : "#medya";
+  }
+
   function switchTab(tab, pushHash = true) {
     const isHome = tab === "home";
     const isPolls = tab === "polls";
@@ -75,34 +90,36 @@
     $("navEdits").setAttribute("aria-selected", String(isEdits));
     if (!isEdits) pauseAllVideos();
     if (pushHash) {
-      const nextHash = isEdits ? "#videolar" : (isPolls ? "#anketler" : "");
+      const nextHash = isEdits ? mediaUrlHash() : (isPolls ? "#anketler" : "");
       if (location.hash !== nextHash) {
         history.pushState(null, "", nextHash || (location.pathname + location.search));
       }
     }
-    if (!targetVideoId) window.scrollTo({ top: 0, behavior: "smooth" });
+    if (!targetMediaId) window.scrollTo({ top: 0, behavior: "smooth" });
     if (isEdits) load();
     if (isPolls && typeof window.loadPolls === "function") window.loadPolls();
   }
 
   function syncFromHash() {
     const h = location.hash || "";
-    if (h.startsWith("#videolar")) {
-      const m = h.match(/[?&]v=([0-9a-f-]{36})/i);
-      targetVideoId = m ? m[1] : null;
+    if (h.startsWith("#medya") || h.startsWith("#videolar")) {
+      const vm = h.match(/[?&]v=([0-9a-f-]{36})/i);
+      const fm = h.match(/[?&]f=([0-9a-f-]{36})/i);
+      targetMediaId = vm ? vm[1] : null;
+      currentFolderId = fm ? fm[1] : "";
       switchTab("edits", false);
     } else if (h.startsWith("#anketler")) {
-      targetVideoId = null;
+      targetMediaId = null;
       switchTab("polls", false);
     } else {
-      targetVideoId = null;
+      targetMediaId = null;
       switchTab("home", false);
     }
   }
 
-  $("navHome").onclick = () => { targetVideoId = null; switchTab("home", true); };
-  if ($("navPolls")) $("navPolls").onclick = () => { targetVideoId = null; switchTab("polls", true); };
-  $("navEdits").onclick = () => { targetVideoId = null; switchTab("edits", true); };
+  $("navHome").onclick = () => { targetMediaId = null; switchTab("home", true); };
+  if ($("navPolls")) $("navPolls").onclick = () => { targetMediaId = null; switchTab("polls", true); };
+  $("navEdits").onclick = () => { targetMediaId = null; switchTab("edits", true); };
   window.addEventListener("hashchange", syncFromHash);
   window.addEventListener("popstate", syncFromHash);
 
@@ -113,19 +130,20 @@
     return d;
   }
 
-  function uploadVideoWithProgress(file, title, description) {
+  function uploadMediaWithProgress(file, title, description, folderId, labelPrefix = "") {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", base);
       xhr.setRequestHeader("X-Admin-Password", token());
-      xhr.setRequestHeader("Content-Type", file.type || "video/mp4");
+      xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
       xhr.setRequestHeader("X-Edit-Title", encodeURIComponent(title));
       xhr.setRequestHeader("X-Edit-Description", encodeURIComponent(description));
+      xhr.setRequestHeader("X-Edit-Folder", encodeURIComponent(folderId || ""));
 
       xhr.upload.onprogress = e => {
         if (e.lengthComputable) {
           const pct = Math.min(100, Math.round((e.loaded / e.total) * 100));
-          status("editStatus", pct < 100 ? `Yükleniyor... %${pct}` : "Kaydediliyor, neredeyse bitti...");
+          status("editStatus", `${labelPrefix}${pct < 100 ? `Yükleniyor... %${pct}` : "Kaydediliyor, neredeyse bitti..."}`);
         }
       };
 
@@ -150,53 +168,368 @@
     return b;
   }
 
-  function focusTargetVideo() {
-    if (!targetVideoId) return;
-    const card = document.querySelector(`.edit-card[data-video-id="${targetVideoId}"]`);
+  /* === KLASÖR YARDIMCILARI === */
+  function getFolderById(id) {
+    return folders.find(f => f.id === id) || null;
+  }
+
+  function getFolderPath(folderId) {
+    const chain = [];
+    const seen = new Set();
+    let cur = folderId;
+    while (cur && !seen.has(cur)) {
+      seen.add(cur);
+      const f = getFolderById(cur);
+      if (!f) break;
+      chain.unshift(f);
+      cur = f.parentId || "";
+    }
+    return chain;
+  }
+
+  function getFolderLabel(folderId) {
+    if (!folderId) return "Ana klasör";
+    const path = getFolderPath(folderId);
+    return path.length ? path.map(f => f.name).join(" / ") : "Ana klasör";
+  }
+
+  function getDescendantSet(rootId) {
+    const set = new Set([rootId]);
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const f of folders) {
+        if (f.parentId && set.has(f.parentId) && !set.has(f.id)) {
+          set.add(f.id);
+          changed = true;
+        }
+      }
+    }
+    return set;
+  }
+
+  function buildFolderOptionsList(parentId = "", depth = 0, out = [], seen = new Set()) {
+    const kids = folders
+      .filter(f => (f.parentId || "") === parentId && !seen.has(f.id))
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+    for (const k of kids) {
+      seen.add(k.id);
+      const prefix = depth === 0 ? "📁 " : ("　".repeat(depth) + "↳ ");
+      out.push({ id: k.id, label: prefix + k.name });
+      buildFolderOptionsList(k.id, depth + 1, out, seen);
+    }
+    return out;
+  }
+
+  function populateFolderSelect(selectEl, selectedId = "") {
+    if (!selectEl) return;
+    selectEl.replaceChildren();
+    const rootOpt = document.createElement("option");
+    rootOpt.value = "";
+    rootOpt.textContent = "🏠 Ana klasör";
+    selectEl.append(rootOpt);
+    for (const opt of buildFolderOptionsList()) {
+      const o = document.createElement("option");
+      o.value = opt.id;
+      o.textContent = opt.label;
+      selectEl.append(o);
+    }
+    selectEl.value = (selectedId && getFolderById(selectedId)) ? selectedId : "";
+  }
+
+  function openFolder(folderId, pushHash = true) {
+    currentFolderId = (folderId && getFolderById(folderId)) ? folderId : "";
+    if ($("videoSearch")) $("videoSearch").value = "";
+    if (pushHash) {
+      const nextHash = mediaUrlHash();
+      if (location.hash !== nextHash) {
+        history.pushState(null, "", nextHash);
+      }
+    }
+    renderMediaView();
+  }
+
+  function renderBreadcrumbs() {
+    const host = $("mediaBreadcrumbs");
+    if (!host) return;
+    host.replaceChildren();
+
+    const path = getFolderPath(currentFolderId);
+    const rootBtn = button("🏠 Ana klasör", () => openFolder(""), "crumb-btn" + (path.length === 0 ? " active" : ""));
+    host.append(rootBtn);
+
+    path.forEach((f, idx) => {
+      const sep = document.createElement("span");
+      sep.className = "crumb-sep";
+      sep.textContent = "›";
+      const isLast = idx === path.length - 1;
+      const btn = button(f.name, () => openFolder(f.id), "crumb-btn" + (isLast ? " active" : ""));
+      host.append(sep, btn);
+    });
+  }
+
+  function renderFolderGrid(hideFolders) {
+    const host = $("folderGrid");
+    if (!host) return;
+    host.replaceChildren();
+    if (hideFolders) {
+      host.hidden = true;
+      return;
+    }
+
+    const children = folders
+      .filter(f => (f.parentId || "") === currentFolderId)
+      .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+
+    if (!children.length) {
+      host.hidden = true;
+      return;
+    }
+    host.hidden = false;
+
+    for (const f of children) {
+      const desc = getDescendantSet(f.id);
+      const itemCount = publicItems.filter(it => desc.has(it.folderId || "")).length;
+      const subCount = folders.filter(sub => (sub.parentId || "") === f.id).length;
+
+      const card = document.createElement("div");
+      card.className = "folder-card";
+
+      const mainBtn = document.createElement("button");
+      mainBtn.type = "button";
+      mainBtn.className = "folder-card-main";
+      mainBtn.onclick = () => openFolder(f.id);
+
+      const icon = document.createElement("span");
+      icon.className = "folder-icon";
+      icon.textContent = "📁";
+
+      const metaDiv = document.createElement("span");
+      metaDiv.className = "folder-meta";
+
+      const nameEl = document.createElement("span");
+      nameEl.className = "folder-name";
+      nameEl.textContent = f.name;
+
+      const countEl = document.createElement("span");
+      countEl.className = "folder-count";
+      countEl.textContent = subCount > 0 ? `${itemCount} öğe · ${subCount} alt klasör` : `${itemCount} öğe`;
+
+      metaDiv.append(nameEl, countEl);
+      mainBtn.append(icon, metaDiv);
+      card.append(mainBtn);
+
+      if (admin) {
+        const actions = document.createElement("div");
+        actions.className = "folder-card-actions";
+        const renameBtn = button("✎", async e => {
+          e.stopPropagation();
+          const next = prompt("Yeni klasör adı:", f.name);
+          if (!next || !next.trim() || next.trim() === f.name) return;
+          try {
+            const res = await api(`/folders/${f.id}`, {
+              method: "PATCH",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ name: next.trim() })
+            });
+            folders = res.folders || folders;
+            renderMediaView();
+            status("galleryStatus", "Klasör adı güncellendi ✓", "ok");
+          } catch (err) {
+            alert(err.message);
+          }
+        });
+        renameBtn.title = "Klasörü yeniden adlandır";
+
+        const delBtn = button("🗑", async e => {
+          e.stopPropagation();
+          const msg = `"${f.name}" klasörü (ve varsa alt klasörleri) silinsin mi?\n\nİçindeki fotoğraf ve videolar silinmez, üst klasöre taşınır.`;
+          if (!confirm(msg)) return;
+          try {
+            const res = await api(`/folders/${f.id}`, { method: "DELETE" });
+            folders = res.folders || [];
+            if (currentFolderId && !getFolderById(currentFolderId)) {
+              currentFolderId = res.movedTo || "";
+            }
+            await load();
+            status("galleryStatus", "Klasör silindi; içindeki dosyalar üst klasöre taşındı ✓", "ok");
+          } catch (err) {
+            alert(err.message);
+          }
+        }, "danger");
+        delBtn.title = "Klasörü sil";
+
+        actions.append(renameBtn, delBtn);
+        card.append(actions);
+      }
+      host.append(card);
+    }
+  }
+
+  /* === FOTOĞRAF BÜYÜTME (LIGHTBOX) === */
+  function openMediaLightbox(item, srcUrl) {
+    const modal = $("mediaLightbox");
+    if (!modal) return;
+    $("mediaLightboxTitle").textContent = item.title || "Fotoğraf";
+    const body = $("mediaLightboxBody");
+    body.replaceChildren();
+    const img = document.createElement("img");
+    img.src = srcUrl;
+    img.alt = item.title || "";
+    body.append(img);
+    const descEl = $("mediaLightboxDesc");
+    if (descEl) {
+      descEl.textContent = item.description || "";
+      descEl.hidden = !item.description;
+    }
+    const dl = $("mediaLightboxDownload");
+    if (dl) dl.href = srcUrl + "?download=1";
+    modal.classList.remove("hidden");
+  }
+
+  function closeMediaLightbox() {
+    const modal = $("mediaLightbox");
+    if (!modal) return;
+    modal.classList.add("hidden");
+    $("mediaLightboxBody")?.replaceChildren();
+  }
+
+  $("mediaLightboxClose")?.addEventListener("click", closeMediaLightbox);
+  $("mediaLightbox")?.addEventListener("click", e => {
+    if (e.target === $("mediaLightbox")) closeMediaLightbox();
+  });
+
+  /* === TAŞIMA MODALI === */
+  function openMoveModal(item) {
+    movingItem = item;
+    $("moveMediaName").textContent = item.title || "Öğe";
+    populateFolderSelect($("moveMediaSelect"), item.folderId || "");
+    status("moveMediaStatus", "");
+    $("moveMediaModal").classList.remove("hidden");
+  }
+
+  function closeMoveModal() {
+    movingItem = null;
+    $("moveMediaModal")?.classList.add("hidden");
+  }
+
+  $("moveMediaClose")?.addEventListener("click", closeMoveModal);
+  $("moveMediaCancel")?.addEventListener("click", closeMoveModal);
+  $("moveMediaModal")?.addEventListener("click", e => {
+    if (e.target === $("moveMediaModal")) closeMoveModal();
+  });
+  $("moveMediaConfirm")?.addEventListener("click", async () => {
+    if (!movingItem) return;
+    const targetFolder = $("moveMediaSelect").value || "";
+    status("moveMediaStatus", "Taşınıyor...");
+    try {
+      await api("/move", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ itemId: movingItem.id, folderId: targetFolder })
+      });
+      closeMoveModal();
+      await load();
+      status("galleryStatus", "Öğe taşındı ✓", "ok");
+    } catch (err) {
+      status("moveMediaStatus", err.message, "err");
+    }
+  });
+
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      closeMediaLightbox();
+      closeMoveModal();
+    }
+  });
+
+  function focusTargetMedia() {
+    if (!targetMediaId) return;
+    const found = publicItems.find(x => x.id === targetMediaId);
+    if (found && (found.folderId || "") !== currentFolderId) {
+      currentFolderId = found.folderId || "";
+      renderMediaView();
+      return;
+    }
+    const card = document.querySelector(`.edit-card[data-video-id="${targetMediaId}"]`);
     if (card) {
       card.scrollIntoView({ behavior: "smooth", block: "center" });
       card.classList.add("highlight");
       setTimeout(() => card.classList.remove("highlight"), 2600);
-      targetVideoId = null;
+      targetMediaId = null;
     }
   }
 
-  function render(videos, host, state) {
+  function renderItems(items, host, state, showFolderChip = false) {
     host.replaceChildren();
-    if (!videos.length) {
+    if (!items.length) {
       const p = document.createElement("p");
       p.className = "empty";
-      p.textContent = state === "pending" ? "Onay bekleyen video yok." : "Eşleşen video yok.";
+      p.textContent = state === "pending"
+        ? "Onay bekleyen içerik yok."
+        : (currentFolderId ? "Bu klasörde henüz fotoğraf veya video yok." : "Gösterilecek fotoğraf veya video yok.");
       host.append(p);
       return;
     }
-    for (const v of videos) {
+
+    for (const v of items) {
+      const isImage = v.mediaType === "image" || String(v.contentType || "").startsWith("image/");
+      const srcUrl = base + "/" + state + "/" + v.id;
+
       const card = document.createElement("article");
       card.className = "edit-card";
       card.dataset.videoId = v.id;
 
-      const video = document.createElement("video");
-      video.controls = true;
-      video.preload = "metadata";
-      video.playsInline = true;
-      video.src = base + "/" + state + "/" + v.id;
-      video.addEventListener("play", () => pauseAllVideos(video));
+      if (isImage) {
+        const wrap = document.createElement("div");
+        wrap.className = "media-thumb-wrap";
+        const img = document.createElement("img");
+        img.className = "media-thumb";
+        img.loading = "lazy";
+        img.src = srcUrl;
+        img.alt = v.title || "";
+        img.onclick = () => openMediaLightbox(v, srcUrl);
+
+        const badge = document.createElement("span");
+        badge.className = "media-type-badge";
+        badge.textContent = "FOTO";
+        wrap.append(img, badge);
+        card.append(wrap);
+      } else {
+        const video = document.createElement("video");
+        video.controls = true;
+        video.preload = "metadata";
+        video.playsInline = true;
+        video.src = srcUrl;
+        video.addEventListener("play", () => pauseAllVideos(video));
+        card.append(video);
+      }
 
       const info = document.createElement("div");
       info.className = "edit-info";
 
       const title = document.createElement("h3");
       title.textContent = v.title;
+      info.append(title);
 
+      const metaRow = document.createElement("div");
+      metaRow.className = "media-meta-row";
       const dateText = formatDate(v.created);
       if (dateText) {
         const dateEl = document.createElement("span");
         dateEl.className = "video-date";
         dateEl.textContent = dateText;
-        info.append(title, dateEl);
-      } else {
-        info.append(title);
+        metaRow.append(dateEl);
       }
+      if ((showFolderChip || state === "pending") && v.folderId && getFolderById(v.folderId)) {
+        const chip = document.createElement("span");
+        chip.className = "folder-chip";
+        chip.textContent = "📁 " + getFolderLabel(v.folderId);
+        chip.title = "Klasöre git";
+        chip.onclick = () => openFolder(v.folderId);
+        metaRow.append(chip);
+      }
+      if (metaRow.childNodes.length) info.append(metaRow);
 
       if (v.description) {
         const desc = document.createElement("p");
@@ -229,31 +562,34 @@
         actions.append(likeBtn);
 
         const shareBtn = button("🔗", async () => {
-          const shareUrl = `${location.origin}${location.pathname}#videolar?v=${v.id}`;
+          const shareUrl = `${location.origin}${location.pathname}#medya?v=${v.id}`;
           try {
             await navigator.clipboard.writeText(shareUrl);
             shareBtn.textContent = "✓";
             setTimeout(() => { shareBtn.textContent = "🔗"; }, 1400);
           } catch {
-            prompt("Video bağlantısı:", shareUrl);
+            prompt("Bağlantı:", shareUrl);
           }
         });
-        shareBtn.title = "Video linkini kopyala";
+        shareBtn.title = "Linki kopyala";
         actions.append(shareBtn);
       }
 
       const link = document.createElement("a");
-      link.href = video.src + "?download=1";
+      link.href = srcUrl + "?download=1";
       link.textContent = "↓ İndir";
       link.className = "btn";
       actions.append(link);
 
       if (admin) {
+        actions.append(button("Taşı", () => openMoveModal(v)));
         actions.append(button("Düzenle", () => {
           editing = { v, state };
           $("editTitle").value = v.title;
           $("editDesc").value = v.description || "";
+          populateFolderSelect($("editFolder"), v.folderId || "");
           $("editFile").required = false;
+          $("editFile").multiple = false;
           $("editFileLabel").hidden = true;
           $("editForm").hidden = false;
           $("editForm").scrollIntoView({ behavior: "smooth", block: "center" });
@@ -262,38 +598,75 @@
           actions.append(button("✓ Onayla", () => act(state, v.id, "POST", "/approve"), "primary"));
         }
         actions.append(button(state === "pending" ? "✕ Reddet" : "Sil", () => {
-          if (confirm("Bu video silinsin mi?")) act(state, v.id, "DELETE");
+          if (confirm("Bu dosya kalıcı olarak silinsin mi?")) act(state, v.id, "DELETE");
         }, "danger"));
       }
 
       info.append(actions);
-      card.append(video, info);
+      card.append(info);
       host.append(card);
     }
 
-    if (state === "public") focusTargetVideo();
+    if (state === "public") focusTargetMedia();
   }
 
-  function filterPublicVideos() {
+  function renderMediaView() {
+    if (currentFolderId && !getFolderById(currentFolderId)) {
+      currentFolderId = "";
+    }
+
     const q = ($("videoSearch")?.value || "").trim().toLocaleLowerCase("tr");
+    const typeFilter = $("mediaTypeFilter")?.value || "all";
     const sortMode = $("videoSort")?.value || "newest";
-    let list = q
-      ? publicVideos.filter(v =>
-          String(v.title || "").toLocaleLowerCase("tr").includes(q) ||
-          String(v.description || "").toLocaleLowerCase("tr").includes(q)
-        )
-      : [...publicVideos];
+    const isSearching = q.length > 0 || typeFilter !== "all";
+
+    renderBreadcrumbs();
+    renderFolderGrid(isSearching);
+
+    const hint = $("mediaSearchHint");
+    if (hint) {
+      if (isSearching) {
+        hint.hidden = false;
+        hint.textContent = q ? `"${q}" için tüm klasörlerde arama sonuçları:` : "Tüm klasörlerde filtrelenen içerikler:";
+      } else {
+        hint.hidden = true;
+      }
+    }
+
+    const lbl = $("mediaItemsLabel");
+    if (lbl) {
+      const hasSubfolders = !isSearching && folders.some(f => (f.parentId || "") === currentFolderId);
+      lbl.hidden = !hasSubfolders;
+    }
+
+    let list = isSearching ? [...publicItems] : publicItems.filter(v => (v.folderId || "") === currentFolderId);
+    if (typeFilter === "image") list = list.filter(v => v.mediaType === "image");
+    else if (typeFilter === "video") list = list.filter(v => v.mediaType !== "image");
+    if (q) {
+      list = list.filter(v =>
+        String(v.title || "").toLocaleLowerCase("tr").includes(q) ||
+        String(v.description || "").toLocaleLowerCase("tr").includes(q)
+      );
+    }
 
     if (sortMode === "likes") {
       list.sort((a, b) => (b.likes || 0) - (a.likes || 0) || String(b.created || "").localeCompare(String(a.created || "")));
     } else {
       list.sort((a, b) => String(b.created || "").localeCompare(String(a.created || "")));
     }
-    render(list, $("editGrid"), "public");
+
+    renderItems(list, $("editGrid"), "public", isSearching);
+    populateFolderSelect($("editFolder"), editing ? (editing.v.folderId || "") : currentFolderId);
+
+    const folderToggle = $("folderAddToggle");
+    if (folderToggle) folderToggle.classList.toggle("hidden", !admin);
+    const editFileEl = $("editFile");
+    if (editFileEl && !editing) editFileEl.multiple = admin;
   }
 
-  $("videoSearch")?.addEventListener("input", filterPublicVideos);
-  $("videoSort")?.addEventListener("change", filterPublicVideos);
+  $("videoSearch")?.addEventListener("input", renderMediaView);
+  $("videoSort")?.addEventListener("change", renderMediaView);
+  $("mediaTypeFilter")?.addEventListener("change", renderMediaView);
 
   async function act(state, id, method, suffix = "") {
     try {
@@ -307,16 +680,17 @@
   async function load() {
     try {
       const d = await api();
-      admin = d.admin;
-      publicVideos = d.videos || [];
+      admin = !!d.admin;
+      publicItems = d.videos || [];
+      folders = Array.isArray(d.folders) ? d.folders : [];
       renderStorage(admin ? d.storage : null);
-      filterPublicVideos();
+      renderMediaView();
       $("pendingArea").hidden = !admin;
       if (admin) {
         const p = await api("/pending");
         const pendingList = p.videos || [];
         updatePendingBadge(pendingList.length);
-        render(pendingList, $("pendingGrid"), "pending");
+        renderItems(pendingList, $("pendingGrid"), "pending", true);
       } else {
         updatePendingBadge(0);
       }
@@ -326,17 +700,64 @@
     }
   }
 
+  /* === KLASÖR OLUŞTURMA FORMU === */
+  $("folderAddToggle")?.addEventListener("click", () => {
+    const f = $("folderForm");
+    if (!f) return;
+    f.hidden = !f.hidden;
+    if (!f.hidden) {
+      $("folderParentHint").textContent = `Konum: ${getFolderLabel(currentFolderId)}`;
+      status("folderStatus", "");
+      setTimeout(() => $("newFolderName").focus(), 30);
+    }
+  });
+  $("folderCancel")?.addEventListener("click", () => {
+    $("folderForm").hidden = true;
+    $("newFolderName").value = "";
+    status("folderStatus", "");
+  });
+  $("folderForm")?.addEventListener("submit", async e => {
+    e.preventDefault();
+    const name = $("newFolderName").value.trim();
+    if (!name) return;
+    status("folderStatus", "Oluşturuluyor...");
+    try {
+      const res = await api("/folders", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name, parentId: currentFolderId })
+      });
+      folders = res.folders || folders;
+      $("newFolderName").value = "";
+      $("folderForm").hidden = true;
+      status("folderStatus", "");
+      renderMediaView();
+      status("galleryStatus", `"${name}" klasörü oluşturuldu ✓`, "ok");
+    } catch (err) {
+      status("folderStatus", err.message, "err");
+    }
+  });
+
   function reset() {
     editing = null;
     $("editForm").reset();
     $("editFile").required = true;
+    $("editFile").multiple = admin;
     $("editFileLabel").hidden = false;
     $("editForm").hidden = true;
+    populateFolderSelect($("editFolder"), currentFolderId);
     status("editStatus", "");
   }
 
-  $("editAddToggle").onclick = () => { reset(); $("editForm").hidden = false; };
+  $("editAddToggle").onclick = () => {
+    reset();
+    $("editForm").hidden = false;
+  };
   $("editCancel").onclick = reset;
+
+  function filenameToTitle(name) {
+    return String(name || "Medya").replace(/\.[^.]+$/, "").trim().slice(0, 100) || "Medya";
+  }
 
   $("editForm").onsubmit = async e => {
     e.preventDefault();
@@ -344,25 +765,52 @@
     submit.disabled = true;
     status("editStatus", "Başlatılıyor...");
     try {
+      const chosenFolder = $("editFolder").value || "";
       if (editing) {
+        const title = $("editTitle").value.trim();
+        if (!title) throw Error("Başlık gerekli.");
         await api("/" + editing.state + "/" + editing.v.id, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ title: $("editTitle").value, description: $("editDesc").value })
+          body: JSON.stringify({ title, description: $("editDesc").value, folderId: chosenFolder })
         });
         reset();
-        status("galleryStatus", "Video güncellendi ✓", "ok");
+        await load();
+        status("galleryStatus", "İçerik güncellendi ✓", "ok");
       } else {
-        const file = $("editFile").files[0];
-        if (!file) throw Error("Bir video dosyası seç.");
-        if (file.size > MAX_BYTES) throw Error("Video 50 MB sınırını aşıyor.");
-        const d = await uploadVideoWithProgress(file, $("editTitle").value.trim(), $("editDesc").value.trim());
+        const files = [...$("editFile").files];
+        if (!files.length) throw Error("En az bir fotoğraf veya video seç.");
+        if (!admin && files.length > 1) throw Error("Aynı anda yalnızca 1 dosya gönderebilirsin.");
+
+        for (const f of files) {
+          const isImg = ALLOWED_IMAGE_TYPES.includes(f.type);
+          const isVid = ALLOWED_VIDEO_TYPES.includes(f.type);
+          if (!isImg && !isVid) throw Error(`Desteklenmeyen dosya: ${f.name} (MP4, WebM, JPG, PNG, WebP veya GIF seç).`);
+          if (isImg && f.size > MAX_IMAGE_BYTES) throw Error(`${f.name} 15 MB fotoğraf sınırını aşıyor.`);
+          if (isVid && f.size > MAX_VIDEO_BYTES) throw Error(`${f.name} 50 MB video sınırını aşıyor.`);
+        }
+
+        const baseTitle = $("editTitle").value.trim();
+        const desc = $("editDesc").value.trim();
+        let lastPending = false;
+        for (let i = 0; i < files.length; i++) {
+          const f = files[i];
+          const itemTitle = files.length === 1
+            ? (baseTitle || filenameToTitle(f.name))
+            : (baseTitle ? `${baseTitle} (${i + 1})` : filenameToTitle(f.name));
+          const prefix = files.length > 1 ? `[${i + 1}/${files.length}] ` : "";
+          const d = await uploadMediaWithProgress(f, itemTitle, desc, chosenFolder, prefix);
+          lastPending = !!d.pending;
+        }
         reset();
-        status("galleryStatus", d.pending ? "Gönderildi; yönetici onayı bekleniyor." : "Video yayınlandı ✓", "ok");
+        currentFolderId = chosenFolder;
+        await load();
+        if (files.length > 1) {
+          status("galleryStatus", `${files.length} dosya yüklendi ✓`, "ok");
+        } else {
+          status("galleryStatus", lastPending ? "Gönderildi; yönetici onayı bekleniyor." : "Yayınlandı ✓", "ok");
+        }
       }
-      const msg = $("galleryStatus").textContent;
-      await load();
-      status("galleryStatus", msg, "ok");
     } catch (err) {
       status("editStatus", err.message, "err");
     } finally {
@@ -373,5 +821,5 @@
   document.getElementById("connect").addEventListener("click", () => setTimeout(load, 50));
   document.getElementById("disconnect").addEventListener("click", () => setTimeout(load, 50));
   syncFromHash();
-  load();
+  if (!location.hash.startsWith("#medya") && !location.hash.startsWith("#videolar")) load();
 })();
