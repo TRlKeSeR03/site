@@ -19,6 +19,10 @@ const isAdminMember = m => !!m && ADMIN_MEMBER_IDS.has(m.id);
 let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
 let memberPins = {}, pollsData = [], logsData = [], changelogData = [], logLimit = 20;
 let savedScoresSnapshot = {}, pendingLogNotes = {};
+let myPerms = { mediaDirect: false, polls: false, scores: false };
+let memberPermsMap = {};
+const canEditScores = () => isAdmin || !!myPerms.scores;
+const canManagePolls = () => isAdmin || !!myPerms.polls;
 const openPollComments = new Set();
 const commentsCache = {};
 let activeModalComment = null;
@@ -123,7 +127,7 @@ function render() {
     const bar = canEditPp
       ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}${isAdmin ? `<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div>`
       : "";
-    return `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${bar}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${isAdmin ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${isAdmin ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`;
+    return `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${bar}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${canEditScores() ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${canEditScores() ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`;
   }).join("");
 
   host.querySelectorAll("[data-pp-open]").forEach(el => el.onclick = e => {
@@ -300,17 +304,8 @@ function getPendingScoreDiffs() {
   return diffs;
 }
 
-function renderPendingScoreNotes() {
-  const host = $("pendingScoreNotes");
-  if (!host) return;
-  const diffs = getPendingScoreDiffs();
-  if (!diffs.length) {
-    host.classList.add("hidden");
-    host.replaceChildren();
-    return;
-  }
-  host.classList.remove("hidden");
-  host.innerHTML = `<div class="pending-notes-title">KAYDEDİLECEK PUAN DEĞİŞİKLİKLERİ (${diffs.length})</div>` +
+function buildPendingNotesMarkup(diffs) {
+  return `<div class="pending-notes-title">KAYDEDİLECEK PUAN DEĞİŞİKLİKLERİ (${diffs.length})</div>` +
     diffs.map(d => {
       const deltaLabel = `${d.delta > 0 ? "+" : ""}${d.delta} adet (${d.pts > 0 ? "+" : ""}${fmtNum(d.pts)} puan)`;
       const val = pendingLogNotes[d.key] || "";
@@ -322,12 +317,41 @@ function renderPendingScoreNotes() {
         <input class="field" maxlength="200" data-pending-note="${esc(d.key)}" value="${esc(val)}" placeholder="Bu değişiklik için sebep (isteğe bağlı)">
       </div>`;
     }).join("");
+}
 
-  host.querySelectorAll("[data-pending-note]").forEach(inp => {
+function bindPendingNoteInputs(container) {
+  container.querySelectorAll("[data-pending-note]").forEach(inp => {
     inp.addEventListener("input", () => {
       pendingLogNotes[inp.dataset.pendingNote] = inp.value;
     });
   });
+}
+
+function renderPendingScoreNotes() {
+  const diffs = getPendingScoreDiffs();
+  const adminHost = $("pendingScoreNotes");
+  if (adminHost) {
+    if (!diffs.length || !isAdmin) {
+      adminHost.classList.add("hidden");
+      adminHost.replaceChildren();
+    } else {
+      adminHost.classList.remove("hidden");
+      adminHost.innerHTML = buildPendingNotesMarkup(diffs);
+      bindPendingNoteInputs(adminHost);
+    }
+  }
+  const memberBox = $("memberScoreSaveBox");
+  const memberHost = $("memberPendingNotes");
+  if (memberBox && memberHost) {
+    if (!diffs.length || isAdmin || !myPerms.scores) {
+      memberBox.classList.add("hidden");
+      memberHost.replaceChildren();
+    } else {
+      memberBox.classList.remove("hidden");
+      memberHost.innerHTML = buildPendingNotesMarkup(diffs);
+      bindPendingNoteInputs(memberHost);
+    }
+  }
 }
 
 function renderCategories() {
@@ -379,6 +403,7 @@ function renderCategories() {
   });
   syncMemberAndPollSelects();
   renderPendingScoreNotes();
+  if (isAdmin) renderPermsList();
 }
 
 $("search").addEventListener("input", render);
@@ -413,12 +438,32 @@ async function verifyAdminPassword(password) {
   }
 }
 
+function switchAdminTab(tabName) {
+  const panes = {
+    general: $("adminTabGeneral"),
+    members: $("adminTabMembers"),
+    publish: $("adminTabPublish")
+  };
+  document.querySelectorAll("[data-admin-tab]").forEach(btn => {
+    btn.setAttribute("aria-selected", btn.dataset.adminTab === tabName ? "true" : "false");
+  });
+  for (const [k, el] of Object.entries(panes)) {
+    if (el) el.classList.toggle("hidden", k !== tabName);
+  }
+}
+
+document.querySelectorAll("[data-admin-tab]").forEach(btn => {
+  btn.addEventListener("click", () => switchAdminTab(btn.dataset.adminTab));
+});
+
 function showEditor(password, preloadedPins = null) {
   localStorage.setItem(TOKEN_KEY, password);
   isAdmin = true;
   $("adminTrigger").classList.add("admin-active-btn");
   $("authBox").classList.add("hidden");
   $("editor").classList.remove("hidden");
+  $("adminModalFoot")?.classList.remove("hidden");
+  switchAdminTab("general");
   setStatus("authStatus", "");
   $("pollAddToggle").classList.remove("hidden");
   render();
@@ -428,6 +473,7 @@ function showEditor(password, preloadedPins = null) {
   } else {
     loadMemberPins();
   }
+  loadMemberPerms();
   loadPushAdminInfo();
   renderLogs();
   renderPolls();
@@ -481,10 +527,19 @@ $("addCategory").onclick = () => {
   setStatus("saveStatus", "Kategori eklendi. Kalıcı olması için kaydet.");
 };
 
-$("save").onclick = async () => {
-  const password = localStorage.getItem(TOKEN_KEY);
-  if (!password) { setStatus("saveStatus", "Önce yönetici şifresiyle giriş yap.", "err"); return; }
-  setStatus("saveStatus", "Kaydediliyor...");
+async function saveScoreChanges(statusId) {
+  let headers = { "Content-Type": "application/json" };
+  if (isAdmin) {
+    const password = localStorage.getItem(TOKEN_KEY);
+    if (!password) { setStatus(statusId, "Önce yönetici şifresiyle giriş yap.", "err"); return; }
+    headers["X-Admin-Password"] = password;
+  } else {
+    const auth = getMemberAuth();
+    if (!auth || !myPerms.scores) { setStatus(statusId, "Puan kaydetme yetkin yok.", "err"); return; }
+    headers["X-Member-Id"] = auth.memberId;
+    headers["X-Member-Pin"] = auth.pin;
+  }
+  setStatus(statusId, "Kaydediliyor...");
   try {
     const logNotes = {};
     for (const d of getPendingScoreDiffs()) {
@@ -493,23 +548,27 @@ $("save").onclick = async () => {
     }
     const r = await fetch(API_URL, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      headers,
       body: JSON.stringify({ categories: data.categories, members: data.members, logNotes })
     });
     const result = await r.json().catch(() => ({}));
     if (!r.ok) {
-      if (r.status === 401) throw Error("Yönetici şifresi yanlış. Bağlantıyı kesip doğru şifreyle tekrar gir.");
+      if (r.status === 401) throw Error(isAdmin ? "Yönetici şifresi yanlış." : "Yetkisiz. Üye girişini veya iznini kontrol et.");
       throw Error(result.error || ("Kayıt başarısız (HTTP " + r.status + ")."));
     }
     dirty = false;
     snapshotScores();
     renderPendingScoreNotes();
-    setStatus("saveStatus", "Kaydedildi ✓ Herkes yeni puanları ve PP'leri görebilir.", "ok");
+    setStatus(statusId, "Kaydedildi ✓ Herkes yeni puanları görebilir.", "ok");
+    if (!isAdmin) setStatus("publicStatus", "Puan değişiklikleri kaydedildi ✓", "ok");
     loadLogs();
   } catch (e) {
-    setStatus("saveStatus", e.message, "err");
+    setStatus(statusId, e.message, "err");
   }
-};
+}
+
+$("save").onclick = () => saveScoreChanges("saveStatus");
+$("memberSaveScoresBtn")?.addEventListener("click", () => saveScoreChanges("memberSaveStatus"));
 
 $("disconnect").onclick = () => {
   if (dirty && !confirm("Kaydedilmemiş değişiklikler kaybolabilir. Bağlantı kesilsin mi?")) return;
@@ -518,11 +577,14 @@ $("disconnect").onclick = () => {
   $("adminTrigger").classList.remove("admin-active-btn");
   $("authBox").classList.remove("hidden");
   $("editor").classList.add("hidden");
+  $("adminModalFoot")?.classList.add("hidden");
   $("token").value = "";
-  $("pollAddToggle").classList.add("hidden");
-  $("pollForm").hidden = true;
+  $("pollAddToggle").classList.toggle("hidden", !canManagePolls());
+  if (!canManagePolls()) $("pollForm").hidden = true;
   memberPins = {};
+  memberPermsMap = {};
   renderPinList();
+  renderPermsList();
   render();
   renderLogs();
   renderPolls();
@@ -561,13 +623,29 @@ function updateMemberUI() {
     $("memberLoggedName").textContent = label;
     if (m && m.avatar) $("memberPpRemoveBtn").classList.remove("hidden");
     else $("memberPpRemoveBtn").classList.add("hidden");
+    const permHost = $("memberMyPerms");
+    if (permHost) {
+      const labels = [];
+      if (myPerms.mediaDirect) labels.push("Onaysız Medya");
+      if (myPerms.polls) labels.push("Anket & Tartışma");
+      if (myPerms.scores) labels.push("Puan Düzenleme");
+      if (labels.length) {
+        permHost.classList.remove("hidden");
+        permHost.innerHTML = labels.map(l => `<span class="my-perm-chip">${esc(l)}</span>`).join("");
+      } else {
+        permHost.classList.add("hidden");
+        permHost.replaceChildren();
+      }
+    }
   } else {
     trigger.textContent = "👤 Üye";
     trigger.classList.remove("member-active-btn");
     $("memberLoginBox").classList.remove("hidden");
     $("memberLoggedBox").classList.add("hidden");
     $("memberPpRemoveBtn").classList.add("hidden");
+    $("memberMyPerms")?.classList.add("hidden");
   }
+  $("pollAddToggle")?.classList.toggle("hidden", !canManagePolls());
 }
 
 function openMemberModal() {
@@ -603,6 +681,11 @@ $("memberLoginBtn").onclick = async () => {
     const res = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(res.error || "Giriş başarısız.");
     localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId, pin }));
+    myPerms = {
+      mediaDirect: !!(res.permissions && res.permissions.mediaDirect),
+      polls: !!(res.permissions && res.permissions.polls),
+      scores: !!(res.permissions && res.permissions.scores)
+    };
     $("memberLoginPin").value = "";
     setStatus("memberLoginStatus", "");
     updateMemberUI();
@@ -634,6 +717,7 @@ $("memberPpRemoveBtn").onclick = async () => {
 
 $("memberLogoutBtn").onclick = () => {
   localStorage.removeItem(MEMBER_AUTH_KEY);
+  myPerms = { mediaDirect: false, polls: false, scores: false };
   setStatus("memberChangePinStatus", "");
   setStatus("memberPpStatus", "");
   updateMemberUI();
@@ -750,3 +834,113 @@ $("savePinBtn").onclick = () => {
   if (pin.length < 4) { setStatus("pinStatus", "Şifre en az 4 karakter olmalı.", "err"); return; }
   saveMemberPin(mid, pin);
 };
+
+
+/* === ÜYE ÖZEL İZİNLERİ === */
+async function fetchMyPerms() {
+  const auth = getMemberAuth();
+  if (!auth) {
+    myPerms = { mediaDirect: false, polls: false, scores: false };
+    updateMemberUI();
+    return;
+  }
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/me?_=" + Date.now(), {
+      headers: { "X-Member-Id": auth.memberId, "X-Member-Pin": auth.pin },
+      cache: "no-store"
+    });
+    if (r.status === 401) {
+      localStorage.removeItem(MEMBER_AUTH_KEY);
+      myPerms = { mediaDirect: false, polls: false, scores: false };
+    } else if (r.ok) {
+      const res = await r.json().catch(() => ({}));
+      myPerms = {
+        mediaDirect: !!(res.permissions && res.permissions.mediaDirect),
+        polls: !!(res.permissions && res.permissions.polls),
+        scores: !!(res.permissions && res.permissions.scores)
+      };
+    }
+  } catch {}
+  updateMemberUI();
+  render();
+  renderPolls();
+}
+
+async function loadMemberPerms() {
+  if (!isAdmin) return;
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  if (!password) return;
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/perms?_=" + Date.now(), {
+      headers: { "X-Admin-Password": password },
+      cache: "no-store"
+    });
+    if (!r.ok) return;
+    const res = await r.json().catch(() => ({}));
+    memberPermsMap = (res.perms && typeof res.perms === "object") ? res.perms : {};
+    renderPermsList();
+  } catch {}
+}
+
+function renderPermsList() {
+  const host = $("permList");
+  if (!host) return;
+  const list = [...data.members]
+    .filter(m => !isAdminMember(m))
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+  if (!list.length) {
+    host.innerHTML = '<p class="empty" style="margin:0">İzin atanacak üye yok.</p>';
+    return;
+  }
+  const defs = [
+    { key: "mediaDirect", label: "Onaysız Medya" },
+    { key: "polls", label: "Anket & Tartışma" },
+    { key: "scores", label: "Puan Düzenleme" }
+  ];
+  host.innerHTML = list.map(m => {
+    const p = memberPermsMap[m.id] || {};
+    const checks = defs.map(d => {
+      const on = !!p[d.key];
+      return `<label class="perm-pill${on ? " active" : ""}">
+        <input type="checkbox" data-perm-member="${esc(m.id)}" data-perm-key="${d.key}"${on ? " checked" : ""}>
+        <span>${d.label}</span>
+      </label>`;
+    }).join("");
+    return `<div class="perm-card"><div class="perm-member-name">${esc(m.name)}</div><div class="perm-checks">${checks}</div></div>`;
+  }).join("");
+
+  host.querySelectorAll("[data-perm-member]").forEach(cb => {
+    cb.onchange = async () => {
+      const mid = cb.dataset.permMember;
+      const key = cb.dataset.permKey;
+      const cur = {
+        mediaDirect: !!(memberPermsMap[mid] && memberPermsMap[mid].mediaDirect),
+        polls: !!(memberPermsMap[mid] && memberPermsMap[mid].polls),
+        scores: !!(memberPermsMap[mid] && memberPermsMap[mid].scores)
+      };
+      cur[key] = cb.checked;
+      cb.closest(".perm-pill").classList.toggle("active", cb.checked);
+      await saveMemberPerms(mid, cur);
+    };
+  });
+}
+
+async function saveMemberPerms(memberId, perms) {
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  if (!password) return;
+  setStatus("permStatus", "İzinler kaydediliyor...");
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/perms", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      body: JSON.stringify({ memberId, perms })
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "İzin kaydedilemedi.");
+    memberPermsMap = (res.perms && typeof res.perms === "object") ? res.perms : memberPermsMap;
+    setStatus("permStatus", "İzinler güncellendi ✓", "ok");
+  } catch (e) {
+    setStatus("permStatus", e.message, "err");
+    renderPermsList();
+  }
+}

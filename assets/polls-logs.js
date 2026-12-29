@@ -63,10 +63,37 @@ function updateSelectedVotersCount() {
   if ($("pollVotersCount")) $("pollVotersCount").textContent = `${count} kişi seçildi`;
 }
 
+function pollManageHeaders() {
+  if (isAdmin) {
+    return { "X-Admin-Password": localStorage.getItem(TOKEN_KEY) || "" };
+  }
+  const auth = getMemberAuth();
+  if (auth) {
+    return { "X-Member-Id": auth.memberId, "X-Member-Pin": auth.pin };
+  }
+  return null;
+}
+
 function togglePollKindFields() {
-  const isGeneral = ($("pollKind")?.value || "score") === "general";
-  if ($("pollScoreFields")) $("pollScoreFields").hidden = isGeneral;
-  if ($("pollGeneralFields")) $("pollGeneralFields").hidden = !isGeneral;
+  const kind = $("pollKind")?.value || "score";
+  const isScore = kind === "score";
+  const isDiscussion = kind === "discussion";
+  if ($("pollScoreFields")) $("pollScoreFields").hidden = !isScore;
+  if ($("pollGeneralFields")) $("pollGeneralFields").hidden = isScore;
+  if ($("pollOptionsWrap")) $("pollOptionsWrap").hidden = isDiscussion;
+  if ($("pollQuestionLabel")) {
+    $("pollQuestionLabel").textContent = isDiscussion ? "Tartışma / Fikir başlığı" : "Anket sorusu";
+  }
+  if ($("pollQuestion")) {
+    $("pollQuestion").placeholder = isDiscussion
+      ? "Örn. Sitenin devamı için neler ekleyelim?"
+      : "Örn. Bu akşam hangi oyunu oynayalım?";
+  }
+  if ($("pollGeneralHint")) {
+    $("pollGeneralHint").textContent = isDiscussion
+      ? "Seçenek gerekmez; giriş yapan üyeler yorum yazabilir ve yorumlara upvote / downvote verebilir."
+      : "Giriş yapan tüm üyeler oy kullanabilir (oylar açık görünür).";
+  }
 }
 
 function addPollOptionRow(value = "") {
@@ -134,15 +161,21 @@ $("pollCancel").onclick = () => {
 
 $("pollForm").onsubmit = async e => {
   e.preventDefault();
-  const password = localStorage.getItem(TOKEN_KEY) || "";
-  if (!password) { setStatus("pollFormStatus", "Önce yönetici girişi yap.", "err"); return; }
+  const mHeaders = pollManageHeaders();
+  if (!mHeaders || !canManagePolls()) { setStatus("pollFormStatus", "Anket oluşturma yetkin yok.", "err"); return; }
 
-  const kind = ($("pollKind")?.value || "score") === "general" ? "general" : "score";
+  const rawKind = $("pollKind")?.value || "score";
+  const kind = rawKind === "general" ? "general" : (rawKind === "discussion" ? "discussion" : "score");
   const notify = !!$("pollNotify")?.checked;
   const durationHours = Number($("pollDuration")?.value || 0);
   let payload;
 
-  if (kind === "general") {
+  if (kind === "discussion") {
+    const title = $("pollQuestion").value.trim();
+    const description = $("pollGeneralDesc").value.trim();
+    if (!title) { setStatus("pollFormStatus", "Tartışma başlığını yaz.", "err"); return; }
+    payload = { kind: "discussion", title, description, durationHours, notify };
+  } else if (kind === "general") {
     const title = $("pollQuestion").value.trim();
     const description = $("pollGeneralDesc").value.trim();
     const options = [...$("pollOptionsList").querySelectorAll("input")]
@@ -191,7 +224,7 @@ $("pollForm").onsubmit = async e => {
   try {
     const r = await fetch(POLLS_API, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      headers: { "Content-Type": "application/json", ...mHeaders },
       body: JSON.stringify(payload)
     });
     const res = await r.json().catch(() => ({}));
@@ -295,6 +328,33 @@ function renderPolls() {
       ? `<div class="poll-comments-box" data-poll-comments-box="${esc(p.id)}">${buildInlineCommentsHtml("poll", p.id)}</div>`
       : "";
 
+    if (p.kind === "discussion") {
+      let actionBtns = commentToggleBtn;
+      if (p.status === "open" && !auth && !isAdmin) {
+        actionBtns += `<span class="muted" style="font-size:0.78rem">Yorum ve oy için sağ üstten Üye Girişi yap.</span>`;
+      }
+      if (canManagePolls()) {
+        if (p.status === "open") {
+          actionBtns += `<button type="button" class="small" data-close-poll="${esc(p.id)}">✕ Kapat</button>`;
+        }
+        actionBtns += `<button type="button" class="small" style="color:#ff8d8d" data-del-poll="${esc(p.id)}">Sil</button>`;
+      }
+      return `<article class="poll-card is-${esc(statusCls)}">
+        <div class="poll-head">
+          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+            <span class="poll-badge ${esc(statusCls)}">${statusText}</span>
+            <span class="poll-kind-chip discussion">TARTIŞMA</span>
+            ${timerHtml}
+          </div>
+          <span class="video-date">${esc(formatPollDate(p.created))}</span>
+        </div>
+        <div class="poll-title">${esc(p.title)}</div>
+        ${p.description ? `<p class="poll-reason">${esc(p.description)}</p>` : ""}
+        <div class="poll-actions">${actionBtns}</div>
+        ${commentsBoxHtml}
+      </article>`;
+    }
+
     if (p.kind === "general") {
       const options = Array.isArray(p.options) ? p.options : [];
       const voteEntries = Object.entries(votes).filter(([mid]) => !ADMIN_MEMBER_IDS.has(mid));
@@ -326,7 +386,7 @@ function renderPolls() {
       } else if (p.status === "open" && !auth && !isAdmin) {
         actionBtns += `<span class="muted" style="font-size:0.78rem">Oy vermek için sağ üstten Üye Girişi yap.</span>`;
       }
-      if (isAdmin) {
+      if (canManagePolls()) {
         if (p.status === "open") {
           actionBtns += `<button type="button" class="small" data-close-poll="${esc(p.id)}">✕ Kapat</button>`;
         }
@@ -387,9 +447,11 @@ function renderPolls() {
 
     actionBtns += commentToggleBtn;
 
-    if (isAdmin) {
+    if (p.status === "open" && canEditScores()) {
+      actionBtns += `<button type="button" class="small primary" data-apply-poll="${esc(p.id)}">✓ Sonucu Uygula (${esc(deltaLabel)})</button>`;
+    }
+    if (canManagePolls()) {
       if (p.status === "open") {
-        actionBtns += `<button type="button" class="small primary" data-apply-poll="${esc(p.id)}">✓ Sonucu Uygula (${esc(deltaLabel)})</button>`;
         actionBtns += `<button type="button" class="small" data-close-poll="${esc(p.id)}">✕ Kapat</button>`;
       }
       actionBtns += `<button type="button" class="small" style="color:#ff8d8d" data-del-poll="${esc(p.id)}">Sil</button>`;
@@ -487,13 +549,14 @@ function renderPolls() {
 
   host.querySelectorAll("[data-apply-poll]").forEach(b => b.onclick = async () => {
     if (!confirm("Bu anketin puanı tabloya doğrudan işlensin ve anket kapatılsın mı?")) return;
-    const password = localStorage.getItem(TOKEN_KEY) || "";
+    const mHeaders = pollManageHeaders();
+    if (!mHeaders) return;
     b.disabled = true;
     setStatus("pollsStatus", "Puan tabloya işleniyor...");
     try {
       const r = await fetch(`${POLLS_API}/${b.dataset.applyPoll}/apply`, {
         method: "POST",
-        headers: { "X-Admin-Password": password }
+        headers: mHeaders
       });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(res.error || "Uygulanamadı.");
@@ -509,11 +572,12 @@ function renderPolls() {
 
   host.querySelectorAll("[data-close-poll]").forEach(b => b.onclick = async () => {
     if (!confirm("Anket kapatılsın mı?")) return;
-    const password = localStorage.getItem(TOKEN_KEY) || "";
+    const mHeaders = pollManageHeaders();
+    if (!mHeaders) return;
     try {
       const r = await fetch(`${POLLS_API}/${b.dataset.closePoll}/close`, {
         method: "POST",
-        headers: { "X-Admin-Password": password }
+        headers: mHeaders
       });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(res.error || "Kapatılamadı.");
@@ -523,11 +587,12 @@ function renderPolls() {
 
   host.querySelectorAll("[data-del-poll]").forEach(b => b.onclick = async () => {
     if (!confirm("Bu anket tamamen silinsin mi?")) return;
-    const password = localStorage.getItem(TOKEN_KEY) || "";
+    const mHeaders = pollManageHeaders();
+    if (!mHeaders) return;
     try {
       const r = await fetch(`${POLLS_API}/${b.dataset.delPoll}`, {
         method: "DELETE",
-        headers: { "X-Admin-Password": password }
+        headers: mHeaders
       });
       const res = await r.json().catch(() => ({}));
       if (!r.ok) throw Error(res.error || "Silinemedi.");

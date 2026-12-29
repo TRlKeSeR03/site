@@ -819,12 +819,17 @@ footer {
 .chat-foot {
   display: flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 0.35rem;
-  margin-top: 0.16rem;
+  justify-content: space-between;
+  gap: 0.45rem;
+  margin-top: 0.24rem;
   font: 500 0.62rem "JetBrains Mono", monospace;
   color: var(--muted);
   line-height: 1;
+}
+.chat-foot-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
 }
 .chat-del-btn {
   border: 0;
@@ -970,6 +975,163 @@ footer {
   margin: 0;
   padding: 0.5rem 0.7rem;
   font-size: 0.8rem;
+}
+
+
+/* Yönetici Paneli Sekmeleri & Sabit Alt Çubuk */
+.admin-modal-box {
+  width: min(580px, 100%);
+  max-height: 86vh;
+  max-height: 86dvh;
+  display: flex;
+  flex-direction: column;
+  border-color: rgba(255, 176, 46, 0.35);
+}
+.admin-modal-body {
+  padding: 1.15rem 1.25rem;
+  overflow-y: auto;
+  flex: 1;
+}
+.admin-tabs {
+  display: flex;
+  gap: 0.3rem;
+  padding: 0.25rem;
+  margin-bottom: 1rem;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.admin-tab-btn {
+  flex: 1;
+  border: 0;
+  background: transparent;
+  color: var(--muted);
+  padding: 0.48rem 0.65rem;
+  border-radius: 8px;
+  font: 600 0.78rem "Inter", sans-serif;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.35rem;
+}
+.admin-tab-btn:hover { color: var(--ink); border: 0; }
+.admin-tab-btn[aria-selected="true"] {
+  background: var(--accent);
+  color: #140f03;
+}
+.admin-tab-pane.hidden { display: none !important; }
+.admin-modal-foot {
+  padding: 0.8rem 1.25rem;
+  border-top: 1px solid var(--border);
+  background: rgba(8, 9, 12, 0.55);
+  flex-shrink: 0;
+}
+.admin-foot-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+/* Üye Özel İzinleri */
+.perm-card {
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.015);
+  border-radius: 10px;
+  padding: 0.65rem 0.8rem;
+  margin-bottom: 0.55rem;
+}
+.perm-card:last-child { margin-bottom: 0; }
+.perm-member-name {
+  font-weight: 600;
+  font-size: 0.85rem;
+  margin-bottom: 0.45rem;
+}
+.perm-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+}
+.perm-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.3rem 0.6rem;
+  border-radius: 999px;
+  border: 1px solid var(--border-hover);
+  background: var(--bg);
+  color: var(--muted);
+  font-size: 0.74rem;
+  cursor: pointer;
+  user-select: none;
+  transition: all 0.15s ease;
+}
+.perm-pill input { accent-color: var(--accent); margin: 0; }
+.perm-pill.active {
+  border-color: rgba(255, 176, 46, 0.55);
+  background: var(--accent-dim);
+  color: var(--ink);
+}
+.my-perms-wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  margin-top: 0.5rem;
+}
+.my-perm-chip {
+  font: 600 0.68rem "JetBrains Mono", monospace;
+  color: var(--accent);
+  background: var(--accent-dim);
+  border: 1px solid rgba(255, 176, 46, 0.3);
+  padding: 0.18rem 0.5rem;
+  border-radius: 6px;
+}
+
+/* Puan İzni Olan Üye İçin Ana Sayfa Kaydet Kutusu */
+.member-score-save {
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border: 1px solid rgba(255, 176, 46, 0.35);
+  border-radius: 12px;
+  background: rgba(255, 176, 46, 0.05);
+}
+
+/* Tartışma Rozeti & Yorum Upvote / Downvote */
+.poll-kind-chip.discussion {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+.chat-foot-left {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.28rem;
+  margin-right: auto;
+}
+.chat-vote-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  border: 1px solid var(--border);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--muted);
+  border-radius: 6px;
+  padding: 0.14rem 0.38rem;
+  font: 600 0.64rem "JetBrains Mono", monospace;
+  line-height: 1.1;
+}
+.chat-vote-btn:hover {
+  border-color: var(--border-hover);
+  color: var(--ink);
+}
+.chat-vote-btn.up.active {
+  border-color: rgba(61, 220, 132, 0.55);
+  background: rgba(61, 220, 132, 0.15);
+  color: var(--green);
+}
+.chat-vote-btn.down.active {
+  border-color: rgba(240, 93, 94, 0.55);
+  background: rgba(240, 93, 94, 0.15);
+  color: #ff8d8d;
 }
 
 /* Mobil & Tablet Uyumu */

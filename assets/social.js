@@ -39,7 +39,15 @@ function renderBubblesHtml(scope, targetId, list) {
     const headHtml = sameSender
       ? ""
       : `<div class="chat-head"><span class="chat-author">${esc(liveName)}</span>${c.isAdmin ? '<span class="chat-admin-tag">YÖNETİCİ</span>' : ""}</div>`;
-    return `<div class="chat-bubble-wrap ${isMine ? "mine" : "other"}${sameSender ? " same-sender" : ""}"><div class="chat-bubble">${headHtml}<div class="chat-text">${esc(c.text)}</div><div class="chat-foot"><span>${esc(formatPollDate(c.created))}</span>${canDel ? `<button type="button" class="chat-del-btn" data-del-comment="${esc(c.id)}" data-del-scope="${esc(scope)}" data-del-target="${esc(targetId)}" title="Yorumu sil">✕</button>` : ""}</div></div></div>`;
+    const votesObj = (c.votes && typeof c.votes === "object") ? c.votes : {};
+    let upCount = 0, downCount = 0;
+    for (const v of Object.values(votesObj)) {
+      if (v === "up") upCount++;
+      else if (v === "down") downCount++;
+    }
+    const myVote = me.ok ? votesObj[me.authorId] : null;
+    const voteHtml = `<div class="chat-foot-left"><button type="button" class="chat-vote-btn up${myVote === "up" ? " active" : ""}" data-vote-comment="${esc(c.id)}" data-vote-val="up" data-vote-scope="${esc(scope)}" data-vote-target="${esc(targetId)}" title="Upvote">▲${upCount ? " " + upCount : ""}</button><button type="button" class="chat-vote-btn down${myVote === "down" ? " active" : ""}" data-vote-comment="${esc(c.id)}" data-vote-val="down" data-vote-scope="${esc(scope)}" data-vote-target="${esc(targetId)}" title="Downvote">▼${downCount ? " " + downCount : ""}</button></div>`;
+    return `<div class="chat-bubble-wrap ${isMine ? "mine" : "other"}${sameSender ? " same-sender" : ""}"><div class="chat-bubble">${headHtml}<div class="chat-text">${esc(c.text)}</div><div class="chat-foot">${voteHtml}<div class="chat-foot-right"><span>${esc(formatPollDate(c.created))}</span>${canDel ? `<button type="button" class="chat-del-btn" data-del-comment="${esc(c.id)}" data-del-scope="${esc(scope)}" data-del-target="${esc(targetId)}" title="Yorumu sil">✕</button>` : ""}</div></div></div></div>`;
   }).join("");
 }
 
@@ -111,6 +119,21 @@ async function deleteComment(scope, targetId, commentId) {
   return list;
 }
 
+async function voteComment(scope, targetId, commentId, vote) {
+  const me = commentAuthHeaders();
+  if (!me.ok) throw Error("Oy vermek için sağ üstten Üye veya Yönetici girişi yap.");
+  const r = await fetch(`${COMMENTS_API}/${scope}/${targetId}/${commentId}/vote`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...me.headers },
+    body: JSON.stringify({ vote })
+  });
+  const res = await r.json().catch(() => ({}));
+  if (!r.ok) throw Error(res.error || "Oy verilemedi.");
+  const list = Array.isArray(res.comments) ? res.comments : [];
+  commentsCache[commentKey(scope, targetId)] = list;
+  return list;
+}
+
 function bindDeleteButtons(container, onDone) {
   container.querySelectorAll("[data-del-comment]").forEach(b => b.onclick = async () => {
     if (!confirm("Bu yorum silinsin mi?")) return;
@@ -118,6 +141,16 @@ function bindDeleteButtons(container, onDone) {
       await deleteComment(b.dataset.delScope, b.dataset.delTarget, b.dataset.delComment);
       onDone();
     } catch (e) { alert(e.message); }
+  });
+  container.querySelectorAll("[data-vote-comment]").forEach(b => b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await voteComment(b.dataset.voteScope, b.dataset.voteTarget, b.dataset.voteComment, b.dataset.voteVal);
+      onDone();
+    } catch (e) {
+      alert(e.message);
+      b.disabled = false;
+    }
   });
 }
 
@@ -566,7 +599,7 @@ async function loadChangelog() {
       localStorage.removeItem(TOKEN_KEY);
     }
   }
-  updateMemberUI();
+  await fetchMyPerms();
   await Promise.all([loadPolls(), loadLogs(), loadChangelog()]);
   refreshPushUI();
 })();
