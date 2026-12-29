@@ -154,10 +154,25 @@ function bindDeleteButtons(container, onDone) {
   });
 }
 
-function renderInlinePollComments(pollId, scrollBottom = true) {
+function renderInlinePollComments(pollId, scrollBottom = true, forceFull = false) {
   const box = document.querySelector(`[data-poll-comments-box="${pollId}"]`);
   if (!box) return;
+  const existingThread = box.querySelector("[data-comment-thread]");
+  if (existingThread && !forceFull) {
+    const list = commentsCache[commentKey("poll", pollId)];
+    const prevTop = existingThread.scrollTop;
+    const nearBottom = (existingThread.scrollHeight - existingThread.scrollTop - existingThread.clientHeight) < 40;
+    existingThread.innerHTML = renderBubblesHtml("poll", pollId, list);
+    if (scrollBottom || nearBottom) existingThread.scrollTop = existingThread.scrollHeight;
+    else existingThread.scrollTop = prevTop;
+    bindDeleteButtons(existingThread, () => renderInlinePollComments(pollId, false));
+    return;
+  }
+  const prevInput = box.querySelector("[data-comment-form] input");
+  const draft = prevInput ? prevInput.value : "";
   box.innerHTML = buildInlineCommentsHtml("poll", pollId);
+  const nextInput = box.querySelector("[data-comment-form] input");
+  if (nextInput && draft) nextInput.value = draft;
   const thread = box.querySelector("[data-comment-thread]");
   if (thread && scrollBottom) thread.scrollTop = thread.scrollHeight;
   bindInlineCommentEvents("poll", pollId, box);
@@ -180,6 +195,7 @@ function bindInlineCommentEvents(scope, targetId, box) {
         renderInlinePollComments(targetId, true);
       } catch (err) {
         alert(err.message);
+      } finally {
         btn.disabled = false;
       }
     };
@@ -247,7 +263,7 @@ $("commentsModalForm")?.addEventListener("submit", async e => {
 
 function refreshOpenCommentsUI() {
   if (activeModalComment) renderCommentsModalContent(false);
-  openPollComments.forEach(pid => renderInlinePollComments(pid, false));
+  openPollComments.forEach(pid => renderInlinePollComments(pid, false, true));
 }
 
 // Açık yorumlar için sessiz 12 sn yenileme
