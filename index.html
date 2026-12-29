@@ -947,6 +947,41 @@ footer {
   margin: 1rem 0 0.6rem;
 }
 
+
+/* Kaydedilecek Puan Değişiklikleri (Her biri için ayrı sebep) */
+.pending-notes {
+  margin-bottom: 0.85rem;
+  padding: 0.75rem 0.85rem;
+  border: 1px solid rgba(255, 176, 46, 0.32);
+  border-radius: 10px;
+  background: rgba(255, 176, 46, 0.04);
+}
+.pending-notes-title {
+  font: 600 0.74rem "JetBrains Mono", monospace;
+  color: var(--accent);
+  margin: 0 0 0.55rem;
+}
+.pending-note-item {
+  margin-bottom: 0.6rem;
+}
+.pending-note-item:last-child {
+  margin-bottom: 0;
+}
+.pending-note-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  font-size: 0.8rem;
+  margin-bottom: 0.3rem;
+}
+.pending-note-item .field {
+  margin: 0;
+  padding: 0.5rem 0.7rem;
+  font-size: 0.8rem;
+}
+
 /* Mobil & Tablet Uyumu */
 @media (max-width: 680px) {
   .navbar-inner { flex-wrap: wrap; padding: 0.65rem 0.9rem; gap: 0.65rem; }
@@ -1278,7 +1313,7 @@ footer {
           <p id="clAdminStatus" class="status"></p>
         </div>
         <div class="admin-section">
-          <input class="field" id="saveLogNote" maxlength="200" placeholder="Puan değişikliği sebebi (isteğe bağlı — geçmişte görünür)">
+          <div id="pendingScoreNotes" class="pending-notes hidden"></div>
           <button class="primary" id="save">Değişiklikleri kaydet</button>
           <button id="disconnect">Bağlantıyı kes</button>
           <p id="saveStatus" class="status"></p>
@@ -1449,6 +1484,7 @@ const ADMIN_MEMBER_IDS = new Set(["9df39541-d6da-404a-b9e9-1693002bbae9"]); // H
 const isAdminMember = m => !!m && ADMIN_MEMBER_IDS.has(m.id);
 let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
 let memberPins = {}, pollsData = [], logsData = [], changelogData = [], logLimit = 20;
+let savedScoresSnapshot = {}, pendingLogNotes = {};
 const openPollComments = new Set();
 const commentsCache = {};
 let activeModalComment = null;
@@ -1512,6 +1548,7 @@ async function loadData() {
     data = await r.json();
     if (!Array.isArray(data.categories)) data.categories = [];
     if (!Array.isArray(data.members)) data.members = [];
+    snapshotScores();
     render();
     setStatus("publicStatus", "");
   } catch (e) {
@@ -1689,6 +1726,76 @@ $("avatarPicker").onchange = async e => {
   }
 };
 
+function snapshotScores() {
+  savedScoresSnapshot = {};
+  for (const m of (data.members || [])) {
+    const sc = {};
+    for (const [cid, val] of Object.entries(m.scores || {})) {
+      sc[cid] = Number(val) || 0;
+    }
+    savedScoresSnapshot[m.id] = sc;
+  }
+  pendingLogNotes = {};
+}
+
+function getPendingScoreDiffs() {
+  const diffs = [];
+  const catMap = new Map((data.categories || []).map(c => [c.id, c]));
+  for (const m of (data.members || [])) {
+    const prevSc = savedScoresSnapshot[m.id];
+    if (!prevSc) continue;
+    const curSc = m.scores || {};
+    const cids = new Set([...Object.keys(prevSc), ...Object.keys(curSc)]);
+    for (const cid of cids) {
+      const cat = catMap.get(cid);
+      if (!cat) continue;
+      const before = Number(prevSc[cid]) || 0;
+      const after = Number(curSc[cid]) || 0;
+      const delta = after - before;
+      if (!delta) continue;
+      const pts = Math.round(catSign(cat) * catWeight(cat) * delta * 100) / 100;
+      diffs.push({
+        key: `${m.id}:${cid}`,
+        memberName: m.name || "Üye",
+        catName: cat.name || "Kategori",
+        delta,
+        pts
+      });
+    }
+  }
+  return diffs;
+}
+
+function renderPendingScoreNotes() {
+  const host = $("pendingScoreNotes");
+  if (!host) return;
+  const diffs = getPendingScoreDiffs();
+  if (!diffs.length) {
+    host.classList.add("hidden");
+    host.replaceChildren();
+    return;
+  }
+  host.classList.remove("hidden");
+  host.innerHTML = `<div class="pending-notes-title">KAYDEDİLECEK PUAN DEĞİŞİKLİKLERİ (${diffs.length})</div>` +
+    diffs.map(d => {
+      const deltaLabel = `${d.delta > 0 ? "+" : ""}${d.delta} adet (${d.pts > 0 ? "+" : ""}${fmtNum(d.pts)} puan)`;
+      const val = pendingLogNotes[d.key] || "";
+      return `<div class="pending-note-item">
+        <div class="pending-note-head">
+          <span><strong>${esc(d.memberName)}</strong> <span class="muted">→ ${esc(d.catName)}</span></span>
+          <span class="log-delta ${d.pts >= 0 ? "pos" : "neg"}">${esc(deltaLabel)}</span>
+        </div>
+        <input class="field" maxlength="200" data-pending-note="${esc(d.key)}" value="${esc(val)}" placeholder="Bu değişiklik için sebep (isteğe bağlı)">
+      </div>`;
+    }).join("");
+
+  host.querySelectorAll("[data-pending-note]").forEach(inp => {
+    inp.addEventListener("input", () => {
+      pendingLogNotes[inp.dataset.pendingNote] = inp.value;
+    });
+  });
+}
+
 function renderCategories() {
   $("categoryAdmin").innerHTML = data.categories.map(c => {
     const isNeg = catSign(c) < 0;
@@ -1737,11 +1844,13 @@ function renderCategories() {
     }
   });
   syncMemberAndPollSelects();
+  renderPendingScoreNotes();
 }
 
 $("search").addEventListener("input", render);
 $("sort").addEventListener("change", render);
 function openAdminModal() {
+  renderPendingScoreNotes();
   $("adminPanel").classList.remove("hidden");
   if (!isAdmin) setTimeout(() => $("token").focus(), 40);
 }
@@ -1814,13 +1923,15 @@ $("save").onclick = async () => {
   if (!password) { setStatus("saveStatus", "Önce yönetici şifresiyle giriş yap.", "err"); return; }
   setStatus("saveStatus", "Kaydediliyor...");
   try {
-    const logNote = ($("saveLogNote")?.value || "").trim();
-    const saveHeaders = { "Content-Type": "application/json", "X-Admin-Password": password };
-    if (logNote) saveHeaders["X-Log-Note"] = encodeURIComponent(logNote);
+    const logNotes = {};
+    for (const d of getPendingScoreDiffs()) {
+      const txt = String(pendingLogNotes[d.key] || "").trim();
+      if (txt) logNotes[d.key] = txt.slice(0, 200);
+    }
     const r = await fetch(API_URL, {
       method: "POST",
-      headers: saveHeaders,
-      body: JSON.stringify(data)
+      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      body: JSON.stringify({ categories: data.categories, members: data.members, logNotes })
     });
     const result = await r.json().catch(() => ({}));
     if (!r.ok) {
@@ -1828,7 +1939,8 @@ $("save").onclick = async () => {
       throw Error(result.error || ("Kayıt başarısız (HTTP " + r.status + ")."));
     }
     dirty = false;
-    if ($("saveLogNote")) $("saveLogNote").value = "";
+    snapshotScores();
+    renderPendingScoreNotes();
     setStatus("saveStatus", "Kaydedildi ✓ Herkes yeni puanları ve PP'leri görebilir.", "ok");
     loadLogs();
   } catch (e) {
