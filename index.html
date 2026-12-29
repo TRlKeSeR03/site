@@ -4,7 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>squad</title>
-<meta name="description" content="Squad saygınlık tablosu, YKS geri sayımı ve video galerisi.">
+<meta name="description" content="Squad saygınlık tablosu, anketler ve video galerisi.">
 <meta name="theme-color" content="#08090c">
 <meta property="og:title" content="squad">
 <meta property="og:description" content="Ceza &amp; saygınlık puanları ve squad video arşivi.">
@@ -140,94 +140,6 @@ button:active { transform: scale(0.98); }
 }
 .primary:hover { background: #ffc04d; color: #140f03; border-color: #ffc04d; }
 .small { font-size: 0.75rem; padding: 0.38rem 0.65rem; }
-
-/* YKS Hero */
-.yks-hero {
-  position: relative;
-  width: 100%;
-  min-height: min(68svh, 620px);
-  display: grid;
-  place-items: center;
-  overflow: hidden;
-  isolation: isolate;
-  background: #050608;
-  border-bottom: 1px solid var(--border);
-}
-.yks-hero video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center 44%;
-  z-index: -2;
-  filter: brightness(0.48) contrast(1.08);
-}
-.yks-hero:before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background: linear-gradient(180deg, rgba(8, 9, 12, 0.3) 0%, rgba(8, 9, 12, 0.2) 55%, var(--bg) 100%);
-}
-.yks-hero-content {
-  width: min(960px, 92%);
-  padding: 3rem 1rem;
-  text-align: center;
-  animation: fadeUp 0.8s ease both;
-}
-.yks-kicker {
-  display: inline-block;
-  font: 500 0.7rem "JetBrains Mono", monospace;
-  letter-spacing: 0.25em;
-  color: rgba(255, 255, 255, 0.8);
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  padding: 0.3rem 0.8rem;
-  border-radius: 999px;
-  margin: 0 0 1.25rem;
-}
-.yks-name {
-  font: 700 clamp(2rem, 6vw, 4.6rem)/1.05 "JetBrains Mono", monospace;
-  letter-spacing: -0.045em;
-  color: #fff;
-  margin: 0 auto 1.6rem;
-  text-wrap: balance;
-  text-shadow: 0 6px 32px rgba(0, 0, 0, 0.75);
-}
-.yks-countdown {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 112px));
-  justify-content: center;
-  gap: 0.75rem;
-}
-.yks-time {
-  padding: 0.9rem 0.5rem;
-  background: rgba(12, 14, 20, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 14px;
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-}
-.yks-time strong {
-  display: block;
-  font: 700 clamp(1.5rem, 3.5vw, 2.3rem)/1.1 "JetBrains Mono", monospace;
-  color: #fff;
-  font-variant-numeric: tabular-nums;
-}
-.yks-time span {
-  display: block;
-  margin-top: 0.35rem;
-  font: 500 0.62rem "JetBrains Mono", monospace;
-  letter-spacing: 0.14em;
-  color: rgba(255, 255, 255, 0.65);
-}
-.yks-note {
-  font: 500 0.72rem "JetBrains Mono", monospace;
-  color: rgba(255, 255, 255, 0.62);
-  margin: 1.35rem 0 0;
-  letter-spacing: 0.08em;
-}
 
 /* Ana İçerik Kapsayıcısı */
 .wrap {
@@ -665,10 +577,6 @@ footer {
   .site-nav button { flex: 1; text-align: center; }
   .wrap { padding: 0 0.9rem 2.5rem; margin-top: 1.4rem; }
   .panel { padding: 1rem; }
-  .yks-hero { min-height: 58svh; }
-  .yks-countdown { grid-template-columns: repeat(4, 1fr); gap: 0.45rem; }
-  .yks-time { padding: 0.65rem 0.25rem; border-radius: 10px; }
-  .yks-time span { font-size: 0.54rem; letter-spacing: 0.05em; }
   .member-head { flex-wrap: wrap; }
   .poll-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
@@ -693,23 +601,6 @@ footer {
 </header>
 
 <main id="homeView">
-  <section class="yks-hero" aria-label="YKS 2027 geri sayımı">
-    <video autoplay muted loop playsinline preload="metadata" aria-hidden="true">
-      <source src="assets/yks-background.mp4" type="video/mp4">
-    </video>
-    <div class="yks-hero-content">
-      <p class="yks-kicker">YKS 2027 • GERİ SAYIM</p>
-      <h2 class="yks-name">EFE METEHAN AKDENİZ</h2>
-      <div class="yks-countdown" id="yksCountdown" aria-live="off">
-        <div class="yks-time"><strong id="yksDays">---</strong><span>GÜN</span></div>
-        <div class="yks-time"><strong id="yksHours">--</strong><span>SAAT</span></div>
-        <div class="yks-time"><strong id="yksMinutes">--</strong><span>DAKİKA</span></div>
-        <div class="yks-time"><strong id="yksSeconds">--</strong><span>SANİYE</span></div>
-      </div>
-      <p class="yks-note">HEDEF: 19 HAZİRAN 2027 · TYT</p>
-    </div>
-  </section>
-
   <div class="wrap">
     <div class="section-head">
       <div>
@@ -878,11 +769,11 @@ footer {
         </div>
         <div class="admin-section">
           <strong>Üye şifreleri (anket oylaması)</strong>
-          <p class="muted">Oylamaya katılacak üyelere kısa bir şifre tanımla. Şifreler GitHub'da değil güvenli depoda tutulur.</p>
+          <p class="muted">Üyelere geçici şifre tanımla veya şifresini unutanı sıfırla. Şifreler SHA-256 ile şifrelenerek saklanır, kimse açık göremez.</p>
           <div class="toolbar">
             <select class="field" id="pinMemberSelect" aria-label="Üye seç"></select>
-            <input class="field" id="pinValue" maxlength="32" placeholder="Şifre / PIN (örn. 4829)">
-            <button class="primary" id="savePinBtn" type="button">Şifre kaydet</button>
+            <input class="field" id="pinValue" maxlength="32" placeholder="Yeni / geçici şifre (en az 4 karakter)">
+            <button class="primary" id="savePinBtn" type="button">Şifre ata</button>
           </div>
           <p id="pinStatus" class="status" style="margin-bottom:0.5rem"></p>
           <div id="pinList"></div>
@@ -908,48 +799,33 @@ footer {
     </div>
     <div class="admin-modal-body">
       <div id="memberLoginBox">
-        <p class="muted" style="margin-top:0">Anketlerde oy kullanmak için adını seçip yöneticinin verdiği şifreyi gir.</p>
+        <p class="muted" style="margin-top:0">Anketlerde oy kullanmak için adını seçip şifreni gir.</p>
         <select class="field" id="memberLoginSelect" aria-label="Üye adı"></select>
-        <input class="field" type="password" id="memberLoginPin" placeholder="Üye şifresi / PIN" autocomplete="current-password">
+        <input class="field" type="password" id="memberLoginPin" placeholder="Üye şifresi" autocomplete="current-password">
         <button class="primary" id="memberLoginBtn" type="button">Giriş yap</button>
+        <p class="muted" style="font-size:0.76rem;margin:0.75rem 0 0">Şifreni unuttuysan yöneticiden yeni geçici şifre iste.</p>
         <p id="memberLoginStatus" class="status"></p>
       </div>
       <div id="memberLoggedBox" class="hidden">
         <p style="margin-top:0">Giriş yapıldı: <strong id="memberLoggedName" style="color:var(--green)"></strong></p>
         <p class="muted">Sana yetki verilen anketlerde oy kullanabilirsin.</p>
-        <button id="memberLogoutBtn" type="button">Çıkış yap</button>
+        <div class="admin-section">
+          <strong>Şifre değiştir</strong>
+          <input class="field" type="password" id="memberCurrentPin" placeholder="Mevcut şifre" autocomplete="current-password" style="margin-top:0.55rem">
+          <input class="field" type="password" id="memberNewPin" maxlength="32" placeholder="Yeni şifre (en az 4 karakter)" autocomplete="new-password">
+          <input class="field" type="password" id="memberNewPinConfirm" maxlength="32" placeholder="Yeni şifre (tekrar)" autocomplete="new-password">
+          <button class="primary small" id="memberChangePinBtn" type="button">Şifreyi güncelle</button>
+          <p id="memberChangePinStatus" class="status"></p>
+        </div>
+        <div class="admin-section">
+          <button id="memberLogoutBtn" type="button">Çıkış yap</button>
+        </div>
       </div>
     </div>
   </div>
 </div>
 
 <footer>squad // saygınlık &amp; videolar</footer>
-
-<script>
-(() => {
-  const target = new Date("2027-06-19T10:15:00+03:00").getTime();
-  const parts = {
-    days: document.getElementById("yksDays"),
-    hours: document.getElementById("yksHours"),
-    minutes: document.getElementById("yksMinutes"),
-    seconds: document.getElementById("yksSeconds")
-  };
-  const tick = () => {
-    let left = Math.max(0, target - Date.now());
-    const day = Math.floor(left / 86400000); left %= 86400000;
-    const hour = Math.floor(left / 3600000); left %= 3600000;
-    const minute = Math.floor(left / 60000);
-    const second = Math.floor((left % 60000) / 1000);
-    parts.days.textContent = String(day);
-    parts.hours.textContent = String(hour).padStart(2, "0");
-    parts.minutes.textContent = String(minute).padStart(2, "0");
-    parts.seconds.textContent = String(second).padStart(2, "0");
-    if (target - Date.now() <= 0) document.querySelector(".yks-note").textContent = "BAŞARILAR!";
-  };
-  tick();
-  setInterval(tick, 1000);
-})();
-</script>
 
 <script>
 const WORKER_BASE = "https://squad-admin.ayazinlikocer.workers.dev";
@@ -961,6 +837,8 @@ const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const TOKEN_KEY = "squad_score_admin_password";
 const MEMBER_AUTH_KEY = "squad_member_auth";
+const ADMIN_MEMBER_IDS = new Set(["9df39541-d6da-404a-b9e9-1693002bbae9"]); // Hazım (yönetici — üye girişi ve anketler dışı)
+const isAdminMember = m => !!m && ADMIN_MEMBER_IDS.has(m.id);
 let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
 let memberPins = {}, pollsData = [];
 
@@ -1308,7 +1186,13 @@ function getMemberAuth() {
     const raw = localStorage.getItem(MEMBER_AUTH_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw);
-    if (parsed && parsed.memberId && parsed.pin) return parsed;
+    if (parsed && parsed.memberId && parsed.pin) {
+      if (ADMIN_MEMBER_IDS.has(parsed.memberId)) {
+        localStorage.removeItem(MEMBER_AUTH_KEY);
+        return null;
+      }
+      return parsed;
+    }
   } catch {}
   return null;
 }
@@ -1378,10 +1262,49 @@ $("memberLoginPin").addEventListener("keydown", e => { if (e.key === "Enter") $(
 
 $("memberLogoutBtn").onclick = () => {
   localStorage.removeItem(MEMBER_AUTH_KEY);
+  setStatus("memberChangePinStatus", "");
   updateMemberUI();
   closeMemberModal();
   renderPolls();
 };
+
+$("memberChangePinBtn").onclick = async () => {
+  const auth = getMemberAuth();
+  if (!auth) return;
+  const currentPin = $("memberCurrentPin").value.trim();
+  const newPin = $("memberNewPin").value.trim();
+  const confirmPin = $("memberNewPinConfirm").value.trim();
+  if (!currentPin || !newPin) {
+    setStatus("memberChangePinStatus", "Mevcut ve yeni şifreyi gir.", "err");
+    return;
+  }
+  if (newPin.length < 4) {
+    setStatus("memberChangePinStatus", "Yeni şifre en az 4 karakter olmalı.", "err");
+    return;
+  }
+  if (newPin !== confirmPin) {
+    setStatus("memberChangePinStatus", "Yeni şifreler eşleşmiyor.", "err");
+    return;
+  }
+  setStatus("memberChangePinStatus", "Güncelleniyor...");
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/change-password", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ memberId: auth.memberId, currentPin, newPin })
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Şifre güncellenemedi.");
+    localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId: auth.memberId, pin: newPin }));
+    $("memberCurrentPin").value = "";
+    $("memberNewPin").value = "";
+    $("memberNewPinConfirm").value = "";
+    setStatus("memberChangePinStatus", "Şifren güncellendi ✓", "ok");
+  } catch (e) {
+    setStatus("memberChangePinStatus", e.message, "err");
+  }
+};
+$("memberNewPinConfirm").addEventListener("keydown", e => { if (e.key === "Enter") $("memberChangePinBtn").click(); });
 
 async function loadMemberPins() {
   if (!isAdmin) return;
@@ -1406,13 +1329,13 @@ function renderPinList() {
     host.innerHTML = '<p class="empty" style="margin:0">Henüz şifre tanımlanan üye yok.</p>';
     return;
   }
-  host.innerHTML = entries.map(([mid, pin]) => {
+  host.innerHTML = entries.map(([mid]) => {
     const m = data.members.find(x => x.id === mid);
     const name = m ? m.name : mid;
     return `<div class="pin-row">
       <span>${esc(name)}</span>
       <div style="display:flex;align-items:center;gap:0.45rem">
-        <span class="pin-code">${esc(pin)}</span>
+        <span class="pin-code" style="color:var(--green);background:rgba(61,220,132,0.12)">Şifre tanımlı ✓</span>
         <button type="button" class="small" style="color:#ff8d8d" data-del-pin="${esc(mid)}">Kaldır</button>
       </div>
     </div>`;
@@ -1448,20 +1371,23 @@ $("savePinBtn").onclick = () => {
   const mid = $("pinMemberSelect").value;
   const pin = $("pinValue").value.trim();
   if (!mid || !pin) { setStatus("pinStatus", "Üye seçip şifre gir.", "err"); return; }
+  if (pin.length < 4) { setStatus("pinStatus", "Şifre en az 4 karakter olmalı.", "err"); return; }
   saveMemberPin(mid, pin);
 };
 
 /* === ANKETLER SİSTEMİ === */
 function syncMemberAndPollSelects() {
-  const sortedMembers = [...data.members].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
-  const memberOpts = sortedMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+  const pollMembers = data.members
+    .filter(m => !isAdminMember(m))
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+  const memberOpts = pollMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
 
   ["pinMemberSelect", "memberLoginSelect", "pollTargetMember"].forEach(id => {
     const el = $(id);
     if (!el) return;
     const prev = el.value;
     el.innerHTML = memberOpts || '<option value="">Üye yok</option>';
-    if (prev && sortedMembers.some(m => m.id === prev)) el.value = prev;
+    if (prev && pollMembers.some(m => m.id === prev)) el.value = prev;
   });
 
   const catEl = $("pollCategory");
@@ -1476,7 +1402,7 @@ function syncMemberAndPollSelects() {
   const votersHost = $("pollVotersList");
   if (votersHost) {
     const checkedIds = new Set([...votersHost.querySelectorAll("input:checked")].map(i => i.value));
-    votersHost.innerHTML = sortedMembers.map(m => {
+    votersHost.innerHTML = pollMembers.map(m => {
       const checked = checkedIds.has(m.id);
       return `<label class="voter-pill${checked ? " selected" : ""}">
         <input type="checkbox" value="${esc(m.id)}"${checked ? " checked" : ""}>
@@ -1527,7 +1453,7 @@ $("pollForm").onsubmit = async e => {
 
   const m = data.members.find(x => x.id === targetMemberId);
   const c = data.categories.find(x => x.id === categoryId);
-  if (!m || !c) {
+  if (!m || !c || isAdminMember(m)) {
     setStatus("pollFormStatus", "Üye ve kategori seçimi geçersiz.", "err");
     return;
   }
