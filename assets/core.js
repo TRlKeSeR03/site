@@ -632,6 +632,7 @@ $("connect").onclick = async () => {
   }
   $("token").value = "";
   showEditor(check.token || password, check.pins);
+  loadPolls(); loadLogs(); loadChangelog(); loadMemberTags();
 };
 $("token").addEventListener("keydown", e => { if (e.key === "Enter") $("connect").click(); });
 
@@ -836,6 +837,7 @@ $("memberLoginBtn").onclick = async () => {
     render();
     renderPolls();
     refreshOpenCommentsUI();
+    loadData(); loadMemberTags(); loadPolls(); loadLogs(); loadChangelog();
     if (typeof window.reloadMedia === "function") window.reloadMedia();
   } catch (e) {
     setStatus("memberLoginStatus", e.message, "err");
