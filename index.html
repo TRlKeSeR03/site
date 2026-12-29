@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=2">
+<link rel="stylesheet" href="assets/style.css?v=3">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/og-cover.png">
 <link rel="stylesheet" href="assets/edits.css?v=6">
@@ -256,6 +256,7 @@
 
 <!-- Gizli PP dosya seçici -->
 <input type="file" id="avatarPicker" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif,video/mp4,video/webm">
+<input type="file" id="bannerPicker" class="hidden" accept="image/jpeg,image/png,image/webp,image/gif">
 
 <!-- PP Büyütme Modalı -->
 <div id="ppModal" class="pp-modal hidden" role="dialog" aria-modal="true">
@@ -319,7 +320,7 @@
         <div class="admin-tab-pane hidden" id="adminTabMembers">
           <div class="admin-section" style="border-top:0;padding-top:0;margin-top:0">
             <strong>Üye özel izinleri</strong>
-            <p class="muted">Tam yönetici yapmadan istediğin üyeye belirli bölümlerde yetki ver. Değişiklikler anında kaydedilir.</p>
+            <p class="muted">Tam yönetici yapmadan istediğin üyeye belirli bölümlerde yetki ver ve istersen üye etiketi (tag) ata. Değişiklikler anında kaydedilir.</p>
             <div id="permList"><p class="empty" style="margin:0">Yükleniyor...</p></div>
             <p id="permStatus" class="status"></p>
           </div>
@@ -411,6 +412,15 @@
             <button class="small hidden" id="memberPpRemoveBtn" type="button" style="color:#ff8d8d">PP Kaldır</button>
           </div>
           <p id="memberPpStatus" class="status"></p>
+        </div>
+        <div class="admin-section">
+          <strong>Kart arka planı (fotoğraf)</strong>
+          <p class="muted" style="margin:0.35rem 0 0.6rem">Sadece fotoğraf · JPG, PNG, WebP veya GIF · Maks. 10 MB</p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+            <button class="primary small" id="memberBannerUploadBtn" type="button">Arka Plan Ekle / Değiştir</button>
+            <button class="small hidden" id="memberBannerRemoveBtn" type="button" style="color:#ff8d8d">Arka Plan Kaldır</button>
+          </div>
+          <p id="memberBannerStatus" class="status"></p>
         </div>
         <div class="admin-section">
           <strong>Şifre değiştir</strong>
@@ -524,9 +534,9 @@
 
 <footer>squad // saygınlık, anket &amp; medya · <button type="button" id="changelogTrigger" class="footer-link">✨ Yenilikler</button></footer>
 
-<script src="assets/core.js?v=3"></script>
-<script src="assets/polls-logs.js?v=2"></script>
-<script src="assets/social.js?v=3"></script>
+<script src="assets/core.js?v=4"></script>
+<script src="assets/polls-logs.js?v=3"></script>
+<script src="assets/social.js?v=4"></script>
 <script src="assets/edits.js?v=7"></script>
 </body>
 </html>
