@@ -558,6 +558,7 @@
         authorEl.className = "uploader-chip" + (v.uploaderId === "admin" ? " is-admin" : "");
         authorEl.textContent = (v.uploaderId === "admin" ? "⚙ " : "👤 ") + authorLabel;
         metaRow.append(authorEl);
+        if (v.uploaderId === "admin") authorEl.insertAdjacentHTML("afterend", memberTagHtml([...ADMIN_MEMBER_IDS][0]));
       }
       if ((showFolderChip || state === "pending") && v.folderId && getFolderById(v.folderId)) {
         const chip = document.createElement("span");

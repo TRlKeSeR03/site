@@ -39,7 +39,11 @@ window.addEventListener("beforeunload", e => {
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
 function setStatus(id, msg, type = "") { const el = $(id); if (!el) return; el.textContent = msg; el.className = "status " + type; }
 function memberTagHtml(memberId) {
-  const t = String(memberTagsMap[memberId] || "").trim();
+  const custom = String(memberTagsMap[memberId] || "").trim();
+  if (ADMIN_MEMBER_IDS.has(memberId)) {
+    return `<span class="member-tag-badge admin-glow">${esc(custom || "Yönetici")}</span>`;
+  }
+  const t = custom;
   return t ? `<span class="member-tag-badge">${esc(t)}</span>` : "";
 }
 
