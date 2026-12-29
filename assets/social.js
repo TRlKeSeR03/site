@@ -610,7 +610,7 @@ async function loadChangelog() {
   if (password) {
     const check = await verifyAdminPassword(password);
     if (check.ok) {
-      showEditor(password, check.pins);
+      showEditor(check.token || password, check.pins);
     } else if (check.invalid) {
       localStorage.removeItem(TOKEN_KEY);
     }

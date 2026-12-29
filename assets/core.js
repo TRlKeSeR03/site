@@ -539,10 +539,10 @@ async function verifyAdminPassword(password) {
       headers: { "X-Admin-Password": password },
       cache: "no-store"
     });
-    if (r.status === 401) return { ok: false, invalid: true };
-    if (!r.ok) return { ok: false, invalid: false, error: "Sunucu yanıt vermedi (HTTP " + r.status + ")." };
     const res = await r.json().catch(() => ({}));
-    return { ok: true, pins: res.pins || {} };
+    if (r.status === 401) return { ok: false, invalid: true, error: res.error || "Yönetici şifresi yanlış." };
+    if (!r.ok) return { ok: false, invalid: false, error: res.error || ("Sunucu yanıt vermedi (HTTP " + r.status + ").") };
+    return { ok: true, pins: res.pins || {}, token: res.token || password };
   } catch {
     return { ok: false, invalid: false, error: "Bağlantı kurulamadı. Tekrar dene." };
   }
@@ -600,10 +600,11 @@ $("connect").onclick = async () => {
   const check = await verifyAdminPassword(password);
   btn.disabled = false;
   if (!check.ok) {
-    setStatus("authStatus", check.invalid ? "Yönetici şifresi yanlış." : (check.error || "Doğrulama başarısız."), "err");
+    setStatus("authStatus", check.error || (check.invalid ? "Yönetici şifresi yanlış." : "Doğrulama başarısız."), "err");
     return;
   }
-  showEditor(password, check.pins);
+  $("token").value = "";
+  showEditor(check.token || password, check.pins);
 };
 $("token").addEventListener("keydown", e => { if (e.key === "Enter") $("connect").click(); });
 
@@ -793,7 +794,7 @@ $("memberLoginBtn").onclick = async () => {
     });
     const res = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(res.error || "Giriş başarısız.");
-    localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId, pin }));
+    localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId, pin: res.token || pin }));
     myPerms = {
       mediaDirect: !!(res.permissions && res.permissions.mediaDirect),
       polls: !!(res.permissions && res.permissions.polls),
@@ -867,8 +868,8 @@ $("memberChangePinBtn").onclick = async () => {
     setStatus("memberChangePinStatus", "Mevcut ve yeni şifreyi gir.", "err");
     return;
   }
-  if (newPin.length < 4) {
-    setStatus("memberChangePinStatus", "Yeni şifre en az 4 karakter olmalı.", "err");
+  if (newPin.length < 6) {
+    setStatus("memberChangePinStatus", "Yeni şifre en az 6 karakter olmalı.", "err");
     return;
   }
   if (newPin !== confirmPin) {
@@ -884,7 +885,7 @@ $("memberChangePinBtn").onclick = async () => {
     });
     const res = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(res.error || "Şifre güncellenemedi.");
-    localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId: auth.memberId, pin: newPin }));
+    localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId: auth.memberId, pin: res.token || newPin }));
     $("memberCurrentPin").value = "";
     $("memberNewPin").value = "";
     $("memberNewPinConfirm").value = "";
@@ -960,7 +961,7 @@ $("savePinBtn").onclick = () => {
   const mid = $("pinMemberSelect").value;
   const pin = $("pinValue").value.trim();
   if (!mid || !pin) { setStatus("pinStatus", "Üye seçip şifre gir.", "err"); return; }
-  if (pin.length < 4) { setStatus("pinStatus", "Şifre en az 4 karakter olmalı.", "err"); return; }
+  if (pin.length < 6) { setStatus("pinStatus", "Şifre en az 6 karakter olmalı.", "err"); return; }
   saveMemberPin(mid, pin);
 };
 
@@ -983,6 +984,9 @@ async function fetchMyPerms() {
       myPerms = { mediaDirect: false, polls: false, scores: false };
     } else if (r.ok) {
       const res = await r.json().catch(() => ({}));
+      if (res.token && res.token !== auth.pin) {
+        localStorage.setItem(MEMBER_AUTH_KEY, JSON.stringify({ memberId: auth.memberId, pin: res.token }));
+      }
       myPerms = {
         mediaDirect: !!(res.permissions && res.permissions.mediaDirect),
         polls: !!(res.permissions && res.permissions.polls),
