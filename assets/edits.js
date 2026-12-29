@@ -6,6 +6,19 @@
   const ALLOWED_IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp", "image/gif"];
   const $ = id => document.getElementById(id);
   const token = () => localStorage.getItem("squad_score_admin_password") || "";
+  const memberAuth = () => {
+    try {
+      const raw = localStorage.getItem("squad_member_auth");
+      if (!raw) return null;
+      const p = JSON.parse(raw);
+      return (p && p.memberId && p.pin) ? p : null;
+    } catch { return null; }
+  };
+  const memberName = id => {
+    if (!id) return "";
+    if (id === "admin") return "Hazım";
+    return typeof window.getMemberNameById === "function" ? window.getMemberNameById(id) : "";
+  };
 
   let admin = false;
   let editing = null;
@@ -15,7 +28,17 @@
   let targetMediaId = null;
   let movingItem = null;
 
-  const headers = () => ({ "X-Admin-Password": token() });
+  const headers = () => {
+    const h = {};
+    const t = token();
+    if (t) h["X-Admin-Password"] = t;
+    const m = memberAuth();
+    if (m) {
+      h["X-Member-Id"] = m.memberId;
+      h["X-Member-Pin"] = m.pin;
+    }
+    return h;
+  };
   const status = (id, msg, type = "") => {
     const el = $(id);
     if (!el) return;
@@ -134,7 +157,15 @@
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", base);
-      xhr.setRequestHeader("X-Admin-Password", token());
+      const t = token();
+      if (t) xhr.setRequestHeader("X-Admin-Password", t);
+      const m = memberAuth();
+      if (m && !t) {
+        xhr.setRequestHeader("X-Member-Id", m.memberId);
+        xhr.setRequestHeader("X-Member-Pin", m.pin);
+        const author = memberName(m.memberId) || "Üye";
+        xhr.setRequestHeader("X-Edit-Author", encodeURIComponent(author));
+      }
       xhr.setRequestHeader("Content-Type", file.type || "application/octet-stream");
       xhr.setRequestHeader("X-Edit-Title", encodeURIComponent(title));
       xhr.setRequestHeader("X-Edit-Description", encodeURIComponent(description));
@@ -521,6 +552,13 @@
         dateEl.textContent = dateText;
         metaRow.append(dateEl);
       }
+      const authorLabel = v.uploaderId ? (memberName(v.uploaderId) || v.uploaderName || "") : (v.uploaderName || "");
+      if (authorLabel) {
+        const authorEl = document.createElement("span");
+        authorEl.className = "uploader-chip" + (v.uploaderId === "admin" ? " is-admin" : "");
+        authorEl.textContent = (v.uploaderId === "admin" ? "⚙ " : "👤 ") + authorLabel;
+        metaRow.append(authorEl);
+      }
       if ((showFolderChip || state === "pending") && v.folderId && getFolderById(v.folderId)) {
         const chip = document.createElement("span");
         chip.className = "folder-chip";
@@ -573,6 +611,15 @@
         });
         shareBtn.title = "Linki kopyala";
         actions.append(shareBtn);
+
+        const commentBtn = button(`💬 ${v.commentCount || 0}`, () => {
+          if (typeof window.openCommentsModal === "function") {
+            window.openCommentsModal("media", v.id, v.title || "Medya");
+          }
+        }, "comment-trigger-btn");
+        commentBtn.dataset.mediaCommentBtn = v.id;
+        commentBtn.title = "Yorumlar";
+        actions.append(commentBtn);
       }
 
       const link = document.createElement("a");
@@ -581,8 +628,13 @@
       link.className = "btn";
       actions.append(link);
 
+      const curMember = memberAuth();
+      const isOwner = !admin && state === "public" && !!curMember && v.uploaderId === curMember.memberId;
+
       if (admin) {
         actions.append(button("Taşı", () => openMoveModal(v)));
+      }
+      if (admin || isOwner) {
         actions.append(button("Düzenle", () => {
           editing = { v, state };
           $("editTitle").value = v.title;
@@ -594,9 +646,11 @@
           $("editForm").hidden = false;
           $("editForm").scrollIntoView({ behavior: "smooth", block: "center" });
         }));
-        if (state === "pending") {
-          actions.append(button("✓ Onayla", () => act(state, v.id, "POST", "/approve"), "primary"));
-        }
+      }
+      if (admin && state === "pending") {
+        actions.append(button("✓ Onayla", () => act(state, v.id, "POST", "/approve"), "primary"));
+      }
+      if (admin || isOwner) {
         actions.append(button(state === "pending" ? "✕ Reddet" : "Sil", () => {
           if (confirm("Bu dosya kalıcı olarak silinsin mi?")) act(state, v.id, "DELETE");
         }, "danger"));
@@ -661,7 +715,7 @@
     const folderToggle = $("folderAddToggle");
     if (folderToggle) folderToggle.classList.toggle("hidden", !admin);
     const editFileEl = $("editFile");
-    if (editFileEl && !editing) editFileEl.multiple = admin;
+    if (editFileEl && !editing) editFileEl.multiple = admin || !!memberAuth();
   }
 
   $("videoSearch")?.addEventListener("input", renderMediaView);
@@ -742,7 +796,7 @@
     editing = null;
     $("editForm").reset();
     $("editFile").required = true;
-    $("editFile").multiple = admin;
+    $("editFile").multiple = admin || !!memberAuth();
     $("editFileLabel").hidden = false;
     $("editForm").hidden = true;
     populateFolderSelect($("editFolder"), currentFolderId);
@@ -780,7 +834,7 @@
       } else {
         const files = [...$("editFile").files];
         if (!files.length) throw Error("En az bir fotoğraf veya video seç.");
-        if (!admin && files.length > 1) throw Error("Aynı anda yalnızca 1 dosya gönderebilirsin.");
+        if (!admin && !memberAuth() && files.length > 1) throw Error("Giriş yapmadan aynı anda yalnızca 1 dosya gönderebilirsin.");
 
         for (const f of files) {
           const isImg = ALLOWED_IMAGE_TYPES.includes(f.type);
@@ -816,6 +870,14 @@
     } finally {
       submit.disabled = false;
     }
+  };
+
+  window.reloadMedia = () => load();
+  window.updateMediaCommentBadge = (mediaId, count) => {
+    const it = publicItems.find(x => x.id === mediaId);
+    if (it) it.commentCount = count;
+    const btn = document.querySelector(`[data-media-comment-btn="${mediaId}"]`);
+    if (btn) btn.textContent = `💬 ${count}`;
   };
 
   document.getElementById("connect").addEventListener("click", () => setTimeout(load, 50));
