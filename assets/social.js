@@ -65,7 +65,7 @@ function buildInlineCommentsHtml(scope, targetId) {
 
 async function fetchComments(scope, targetId) {
   try {
-    const r = await fetch(`${COMMENTS_API}/${scope}/${targetId}?_=${Date.now()}`, { cache: "no-store" });
+    const r = await fetch(`${COMMENTS_API}/${scope}/${targetId}?_=${Date.now()}`, { headers: authHeaders(), cache: "no-store" });
     if (!r.ok) return null;
     const res = await r.json();
     const list = Array.isArray(res.comments) ? res.comments : [];
