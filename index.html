@@ -329,7 +329,7 @@
             <p class="muted">Üyelere geçici şifre tanımla veya şifresini unutanı sıfırla. Şifreler SHA-256 ile saklanır.</p>
             <div class="toolbar">
               <select class="field" id="pinMemberSelect" aria-label="Üye seç"></select>
-              <input class="field" id="pinValue" maxlength="32" placeholder="Yeni / geçici şifre (en az 4 karakter)">
+              <input class="field" id="pinValue" maxlength="32" placeholder="Yeni / geçici şifre (en az 6 karakter)">
               <button class="primary" id="savePinBtn" type="button">Şifre ata</button>
             </div>
             <p id="pinStatus" class="status" style="margin-bottom:0.5rem"></p>
@@ -425,7 +425,7 @@
         <div class="admin-section">
           <strong>Şifre değiştir</strong>
           <input class="field" type="password" id="memberCurrentPin" placeholder="Mevcut şifre" autocomplete="current-password" style="margin-top:0.55rem">
-          <input class="field" type="password" id="memberNewPin" maxlength="32" placeholder="Yeni şifre (en az 4 karakter)" autocomplete="new-password">
+          <input class="field" type="password" id="memberNewPin" maxlength="32" placeholder="Yeni şifre (en az 6 karakter)" autocomplete="new-password">
           <input class="field" type="password" id="memberNewPinConfirm" maxlength="32" placeholder="Yeni şifre (tekrar)" autocomplete="new-password">
           <button class="primary small" id="memberChangePinBtn" type="button">Şifreyi güncelle</button>
           <p id="memberChangePinStatus" class="status"></p>
@@ -534,9 +534,9 @@
 
 <footer>squad // saygınlık, anket &amp; medya · <button type="button" id="changelogTrigger" class="footer-link">✨ Yenilikler</button></footer>
 
-<script src="assets/core.js?v=4"></script>
+<script src="assets/core.js?v=5"></script>
 <script src="assets/polls-logs.js?v=3"></script>
-<script src="assets/social.js?v=5"></script>
+<script src="assets/social.js?v=6"></script>
 <script src="assets/edits.js?v=7"></script>
 </body>
 </html>
