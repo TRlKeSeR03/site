@@ -605,19 +605,18 @@ async function loadChangelog() {
 
 
 (async () => {
-  await loadData();
+  updateAuthGateUI(); // kayıtlı oturum varsa site hemen açılır
   const password = localStorage.getItem(TOKEN_KEY);
-  if (password) {
-    const check = await verifyAdminPassword(password);
-    if (check.ok) {
-      showEditor(check.token || password, check.pins);
-    } else if (check.invalid) {
-      localStorage.removeItem(TOKEN_KEY);
-    }
+  // Puan verisi ve şifre kontrolü aynı anda yapılır
+  const [, check] = await Promise.all([loadData(), password ? verifyAdminPassword(password) : null]);
+  if (check && check.ok) {
+    showEditor(check.token || password, check.pins);
+  } else if (check && check.invalid) {
+    localStorage.removeItem(TOKEN_KEY);
   }
   await fetchMyPerms();
   if (isAdmin || getMemberAuth()) {
-    await loadData();
+    if (!scoreboardLoaded) await loadData(); else render();
     await Promise.all([loadMemberTags(), loadPolls(), loadLogs(), loadChangelog()]);
     refreshPushUI();
   } else {

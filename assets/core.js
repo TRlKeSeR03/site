@@ -88,7 +88,8 @@ document.addEventListener("keydown", e => { if (e.key === "Escape") { closePpMod
 
 
 function updateAuthGateUI() {
-  const authed = isAdmin || !!getMemberAuth();
+  // Kayıtlı yönetici oturumu doğrulanırken giriş ekranını gösterme
+  const authed = isAdmin || !!getMemberAuth() || !!localStorage.getItem(TOKEN_KEY);
   $("authGateWall")?.classList.toggle("hidden", authed);
   $("appShell")?.classList.toggle("hidden", !authed);
   $("siteNav")?.classList.toggle("hidden", !authed);
@@ -107,10 +108,19 @@ async function loadRosterForLogin() {
   } catch {}
 }
 
+let scoreboardLoaded = false;
+function authHeaders() {
+  const t = localStorage.getItem(TOKEN_KEY);
+  if (t) return { "X-Admin-Password": t };
+  const m = getMemberAuth();
+  return m ? { "X-Member-Id": m.memberId, "X-Member-Pin": m.pin } : {};
+}
+
 async function loadData() {
   try {
-    const r = await fetch(API_URL + "?_=" + Date.now(), { cache: "no-store" });
+    const r = await fetch(API_URL + "?_=" + Date.now(), { headers: authHeaders(), cache: "no-store" });
     if (r.status === 401) {
+      scoreboardLoaded = false;
       data = { categories: [], members: [] };
       updateAuthGateUI();
       await loadRosterForLogin();
@@ -120,6 +130,7 @@ async function loadData() {
     data = await r.json();
     if (!Array.isArray(data.categories)) data.categories = [];
     if (!Array.isArray(data.members)) data.members = [];
+    scoreboardLoaded = true;
     snapshotScores();
     render();
     setStatus("publicStatus", "");
@@ -632,7 +643,7 @@ $("connect").onclick = async () => {
   }
   $("token").value = "";
   showEditor(check.token || password, check.pins);
-  loadPolls(); loadLogs(); loadChangelog(); loadMemberTags();
+  loadData(); loadPolls(); loadLogs(); loadChangelog(); loadMemberTags();
 };
 $("token").addEventListener("keydown", e => { if (e.key === "Enter") $("connect").click(); });
 
@@ -667,6 +678,7 @@ $("addCategory").onclick = () => {
 };
 
 async function saveScoreChanges(statusId) {
+  if (!scoreboardLoaded) { setStatus(statusId, "Puan verisi yüklenemedi, üzerine yazmamak için kayıt engellendi. Sayfayı yenile.", "err"); return; }
   let headers = { "Content-Type": "application/json" };
   if (isAdmin) {
     const password = localStorage.getItem(TOKEN_KEY);
