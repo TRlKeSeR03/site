@@ -38,7 +38,7 @@ function renderBubblesHtml(scope, targetId, list) {
     const liveName = c.isAdmin ? "Hazım" : (c.authorId ? memberNameById(c.authorId) : (c.authorName || "Üye"));
     const headHtml = sameSender
       ? ""
-      : `<div class="chat-head"><span class="chat-author">${esc(liveName)}</span>${c.isAdmin ? '<span class="chat-admin-tag">YÖNETİCİ</span>' : ""}</div>`;
+      : `<div class="chat-head"><span class="chat-author">${esc(liveName)}</span>${c.isAdmin ? '<span class="chat-admin-tag">YÖNETİCİ</span>' : memberTagHtml(c.authorId)}</div>`;
     const votesObj = (c.votes && typeof c.votes === "object") ? c.votes : {};
     let upCount = 0, downCount = 0;
     for (const v of Object.values(votesObj)) {
@@ -600,6 +600,6 @@ async function loadChangelog() {
     }
   }
   await fetchMyPerms();
-  await Promise.all([loadPolls(), loadLogs(), loadChangelog()]);
+  await Promise.all([loadMemberTags(), loadPolls(), loadLogs(), loadChangelog()]);
   refreshPushUI();
 })();

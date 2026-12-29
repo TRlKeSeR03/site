@@ -3,6 +3,7 @@
 const WORKER_BASE = "https://squad-admin.ayazinlikocer.workers.dev";
 const API_URL = WORKER_BASE + "/api/scoreboard";
 const AVATAR_API = WORKER_BASE + "/api/avatar";
+const BANNER_API = WORKER_BASE + "/api/banner";
 const MEMBER_AUTH_API = WORKER_BASE + "/api/member-auth";
 const POLLS_API = WORKER_BASE + "/api/polls";
 const PUSH_API = WORKER_BASE + "/api/push";
@@ -11,16 +12,18 @@ const COMMENTS_API = WORKER_BASE + "/api/comments";
 const CHANGELOG_API = WORKER_BASE + "/api/changelog";
 const SEEN_CHANGELOG_KEY = "squad_seen_changelog";
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
+const MAX_BANNER_BYTES = 10 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const TOKEN_KEY = "squad_score_admin_password";
 const MEMBER_AUTH_KEY = "squad_member_auth";
 const ADMIN_MEMBER_IDS = new Set(["9df39541-d6da-404a-b9e9-1693002bbae9"]); // Hazım (yönetici — üye girişi ve oy kullanma dışı, anket hedefi olabilir)
 const isAdminMember = m => !!m && ADMIN_MEMBER_IDS.has(m.id);
-let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
-let memberPins = {}, pollsData = [], logsData = [], changelogData = [], logLimit = 20;
+let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null, bannerTargetId = null;
+let memberPins = {}, pollsData = [], logsData = [], changelogData = [], logLimit = 10;
 let savedScoresSnapshot = {}, pendingLogNotes = {};
 let myPerms = { mediaDirect: false, polls: false, scores: false };
 let memberPermsMap = {};
+let memberTagsMap = {};
 const canEditScores = () => isAdmin || !!myPerms.scores;
 const canManagePolls = () => isAdmin || !!myPerms.polls;
 const openPollComments = new Set();
@@ -34,7 +37,11 @@ window.addEventListener("beforeunload", e => {
 });
 
 function esc(v) { return String(v ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
-function setStatus(id, msg, type = "") { const el = $(id); el.textContent = msg; el.className = "status " + type; }
+function setStatus(id, msg, type = "") { const el = $(id); if (!el) return; el.textContent = msg; el.className = "status " + type; }
+function memberTagHtml(memberId) {
+  const t = String(memberTagsMap[memberId] || "").trim();
+  return t ? `<span class="member-tag-badge">${esc(t)}</span>` : "";
+}
 
 function avatarHtml(m) {
   if (m.avatar && m.avatar.type) {
@@ -124,10 +131,14 @@ function render() {
   const memberAuth = getMemberAuth();
   host.innerHTML = ms.map(m => {
     const canEditPp = isAdmin || (memberAuth && memberAuth.memberId === m.id);
-    const bar = canEditPp
-      ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}${isAdmin ? `<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div>`
+    const hasBanner = !!(m.banner && m.banner.v);
+    const bannerStyle = hasBanner
+      ? ` style="--member-banner:url('${BANNER_API}/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.banner.v)}')"`
       : "";
-    return `<details class="member"><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span></div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${bar}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${canEditScores() ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${canEditScores() ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`;
+    const bar = canEditPp
+      ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}<button type="button" class="small" data-banner-upload="${esc(m.id)}">Arka Plan</button>${hasBanner ? `<button type="button" class="small" data-banner-remove="${esc(m.id)}">Arka Plan Kaldır</button>` : ""}${isAdmin ? `<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div>`
+      : "";
+    return `<details class="member${hasBanner ? " has-banner" : ""}"${bannerStyle}><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span>${memberTagHtml(m.id)}</div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${bar}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${canEditScores() ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${canEditScores() ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`;
   }).join("");
 
   host.querySelectorAll("[data-pp-open]").forEach(el => el.onclick = e => {
@@ -146,6 +157,17 @@ function render() {
   host.querySelectorAll("[data-pp-remove]").forEach(b => b.onclick = async () => {
     const m = data.members.find(x => x.id === b.dataset.ppRemove);
     await removeAvatarForMember(m);
+  });
+
+  host.querySelectorAll("[data-banner-upload]").forEach(b => b.onclick = () => {
+    bannerTargetId = b.dataset.bannerUpload;
+    $("bannerPicker").value = "";
+    $("bannerPicker").click();
+  });
+
+  host.querySelectorAll("[data-banner-remove]").forEach(b => b.onclick = async () => {
+    const m = data.members.find(x => x.id === b.dataset.bannerRemove);
+    await removeBannerForMember(m);
   });
 
   host.querySelectorAll("[data-score]").forEach(b => b.onclick = () => {
@@ -257,6 +279,94 @@ $("avatarPicker").onchange = async e => {
     if (isSelf) {
       setStatus("publicStatus", err.message, "err");
       setStatus("memberPpStatus", err.message, "err");
+    } else {
+      setStatus("saveStatus", err.message, "err");
+    }
+    alert(err.message);
+  }
+};
+
+
+async function removeBannerForMember(m) {
+  if (!m || !confirm(`${m.name} adlı üyenin kart arka planı kaldırılsın mı?`)) return;
+  const authInfo = avatarAuthHeaders(m.id);
+  if (!authInfo) { alert("Bu işlem için giriş yapmalısın."); return; }
+  const isSelf = authInfo.mode === "member";
+  if (isSelf) {
+    setStatus("publicStatus", "Arka plan kaldırılıyor...");
+    setStatus("memberBannerStatus", "Arka plan kaldırılıyor...");
+  }
+  try {
+    const r = await fetch(`${BANNER_API}/${encodeURIComponent(m.id)}`, {
+      method: "DELETE",
+      headers: authInfo.headers
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Arka plan silinemedi.");
+    delete m.banner;
+    if (!res.saved) dirty = true;
+    render();
+    if (res.saved) {
+      setStatus("publicStatus", "Kart arka planın kaldırıldı ✓", "ok");
+      setStatus("memberBannerStatus", "Kart arka planın kaldırıldı ✓", "ok");
+    } else {
+      setStatus("saveStatus", "Arka plan kaldırıldı. Kalıcı olması için 'Değişiklikleri kaydet'e bas.");
+    }
+  } catch (e) {
+    if (isSelf) {
+      setStatus("publicStatus", e.message, "err");
+      setStatus("memberBannerStatus", e.message, "err");
+    }
+    alert(e.message);
+  }
+}
+
+$("bannerPicker").onchange = async e => {
+  const file = e.target.files[0];
+  if (!file || !bannerTargetId) return;
+  if (!/^image\/(jpeg|jpg|png|webp|gif)$/i.test(file.type || "")) {
+    alert("Kart arka planı için sadece fotoğraf (JPG, PNG, WebP veya GIF) seçebilirsin.");
+    return;
+  }
+  if (file.size > MAX_BANNER_BYTES) {
+    alert("Arka plan fotoğrafı en fazla 10 MB olabilir.");
+    return;
+  }
+  const m = data.members.find(x => x.id === bannerTargetId);
+  if (!m) return;
+  const authInfo = avatarAuthHeaders(m.id);
+  if (!authInfo) { alert("Bu işlem için giriş yapmalısın."); return; }
+  const isSelf = authInfo.mode === "member";
+  if (isSelf) {
+    setStatus("publicStatus", "Arka plan yükleniyor...");
+    setStatus("memberBannerStatus", "Arka plan yükleniyor...");
+  } else {
+    setStatus("saveStatus", `${m.name} için arka plan yükleniyor...`);
+  }
+  try {
+    const r = await fetch(`${BANNER_API}/${encodeURIComponent(m.id)}`, {
+      method: "POST",
+      headers: {
+        ...authInfo.headers,
+        "Content-Type": file.type === "image/jpg" ? "image/jpeg" : (file.type || "image/jpeg")
+      },
+      body: file
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Arka plan yüklenemedi.");
+    m.banner = { v: res.v || Date.now() };
+    if (!res.saved) dirty = true;
+    render();
+    if (res.saved) {
+      setStatus("publicStatus", "Kart arka planın güncellendi ✓", "ok");
+      setStatus("memberBannerStatus", "Kart arka planın güncellendi ✓", "ok");
+    } else {
+      setStatus("saveStatus", `${m.name} arka planı yüklendi ✓ Kalıcı olması için 'Değişiklikleri kaydet'e bas.`, "ok");
+    }
+  } catch (err) {
+    if (isSelf) {
+      setStatus("publicStatus", err.message, "err");
+      setStatus("memberBannerStatus", err.message, "err");
     } else {
       setStatus("saveStatus", err.message, "err");
     }
@@ -623,6 +733,8 @@ function updateMemberUI() {
     $("memberLoggedName").textContent = label;
     if (m && m.avatar) $("memberPpRemoveBtn").classList.remove("hidden");
     else $("memberPpRemoveBtn").classList.add("hidden");
+    if (m && m.banner && m.banner.v) $("memberBannerRemoveBtn")?.classList.remove("hidden");
+    else $("memberBannerRemoveBtn")?.classList.add("hidden");
     const permHost = $("memberMyPerms");
     if (permHost) {
       const labels = [];
@@ -643,6 +755,7 @@ function updateMemberUI() {
     $("memberLoginBox").classList.remove("hidden");
     $("memberLoggedBox").classList.add("hidden");
     $("memberPpRemoveBtn").classList.add("hidden");
+    $("memberBannerRemoveBtn")?.classList.add("hidden");
     $("memberMyPerms")?.classList.add("hidden");
   }
   $("pollAddToggle")?.classList.toggle("hidden", !canManagePolls());
@@ -715,11 +828,27 @@ $("memberPpRemoveBtn").onclick = async () => {
   await removeAvatarForMember(m);
 };
 
+$("memberBannerUploadBtn")?.addEventListener("click", () => {
+  const auth = getMemberAuth();
+  if (!auth) return;
+  bannerTargetId = auth.memberId;
+  $("bannerPicker").value = "";
+  $("bannerPicker").click();
+});
+
+$("memberBannerRemoveBtn")?.addEventListener("click", async () => {
+  const auth = getMemberAuth();
+  if (!auth) return;
+  const m = data.members.find(x => x.id === auth.memberId);
+  await removeBannerForMember(m);
+});
+
 $("memberLogoutBtn").onclick = () => {
   localStorage.removeItem(MEMBER_AUTH_KEY);
   myPerms = { mediaDirect: false, polls: false, scores: false };
   setStatus("memberChangePinStatus", "");
   setStatus("memberPpStatus", "");
+  setStatus("memberBannerStatus", "");
   updateMemberUI();
   closeMemberModal();
   render();
@@ -906,7 +1035,8 @@ function renderPermsList() {
         <span>${d.label}</span>
       </label>`;
     }).join("");
-    return `<div class="perm-card"><div class="perm-member-name">${esc(m.name)}</div><div class="perm-checks">${checks}</div></div>`;
+    const curTag = String(memberTagsMap[m.id] || "");
+    return `<div class="perm-card"><div class="perm-member-name">${esc(m.name)} ${memberTagHtml(m.id)}</div><div class="perm-checks">${checks}</div><div class="perm-tag-row"><input class="mini-field" maxlength="16" data-tag-input="${esc(m.id)}" value="${esc(curTag)}" placeholder="Üye etiketi / tag (maks. 16 krk)"><button type="button" class="small" data-tag-save="${esc(m.id)}">Kaydet</button></div></div>`;
   }).join("");
 
   host.querySelectorAll("[data-perm-member]").forEach(cb => {
@@ -923,6 +1053,59 @@ function renderPermsList() {
       await saveMemberPerms(mid, cur);
     };
   });
+
+  host.querySelectorAll("[data-tag-save]").forEach(btn => {
+    btn.onclick = async () => {
+      const mid = btn.dataset.tagSave;
+      const inp = host.querySelector(`[data-tag-input="${mid}"]`);
+      if (!inp) return;
+      btn.disabled = true;
+      await saveMemberTag(mid, inp.value.trim());
+      btn.disabled = false;
+    };
+  });
+  host.querySelectorAll("[data-tag-input]").forEach(inp => {
+    inp.addEventListener("keydown", e => {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        host.querySelector(`[data-tag-save="${inp.dataset.tagInput}"]`)?.click();
+      }
+    });
+  });
+}
+
+async function loadMemberTags() {
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/tags?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) return;
+    const res = await r.json().catch(() => ({}));
+    memberTagsMap = (res.tags && typeof res.tags === "object") ? res.tags : {};
+    render();
+    if (isAdmin) renderPermsList();
+    if (typeof refreshOpenCommentsUI === "function") refreshOpenCommentsUI();
+  } catch {}
+}
+
+async function saveMemberTag(memberId, tag) {
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  if (!password) return;
+  setStatus("permStatus", "Etiket kaydediliyor...");
+  try {
+    const r = await fetch(MEMBER_AUTH_API + "/tags", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      body: JSON.stringify({ memberId, tag })
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Etiket kaydedilemedi.");
+    memberTagsMap = (res.tags && typeof res.tags === "object") ? res.tags : memberTagsMap;
+    render();
+    renderPermsList();
+    if (typeof refreshOpenCommentsUI === "function") refreshOpenCommentsUI();
+    setStatus("permStatus", tag ? "Üye etiketi kaydedildi ✓" : "Üye etiketi kaldırıldı.", "ok");
+  } catch (e) {
+    setStatus("permStatus", e.message, "err");
+  }
 }
 
 async function saveMemberPerms(memberId, perms) {

@@ -183,12 +183,23 @@ button:active { transform: scale(0.98); }
 
 /* Üye Kartları & PP */
 .member {
+  position: relative;
+  overflow: hidden;
   border: 1px solid var(--border);
   background: rgba(255, 255, 255, 0.015);
   border-radius: 12px;
   padding: 0.85rem 1.05rem;
   margin-top: 0.65rem;
   transition: border-color 0.18s ease, background 0.18s ease;
+}
+.member.has-banner {
+  background-color: var(--surface);
+  background-image: linear-gradient(90deg, rgba(11, 13, 18, 0.92) 0%, rgba(11, 13, 18, 0.80) 46%, rgba(11, 13, 18, 0.56) 100%), var(--member-banner);
+  background-size: cover;
+  background-position: center;
+}
+.member.has-banner[open] {
+  background-image: linear-gradient(180deg, rgba(11, 13, 18, 0.82) 0%, rgba(11, 13, 18, 0.93) 34%, rgba(11, 13, 18, 0.96) 100%), var(--member-banner);
 }
 .member:hover { border-color: var(--border-hover); }
 .member[open] { border-color: rgba(255, 176, 46, 0.35); background: var(--surface-2); }
@@ -202,7 +213,7 @@ button:active { transform: scale(0.98); }
 }
 .member-head::-webkit-details-marker { display: none; }
 details.member[open] .member-head { margin-bottom: 0.8rem; }
-.member-summary { display: flex; align-items: center; gap: 0.7rem; flex: 1; min-width: 0; }
+.member-summary { display: flex; align-items: center; gap: 0.65rem; flex: 1; min-width: 0; flex-wrap: wrap; }
 .member-chevron { font-size: 0.7rem; color: var(--muted); transition: transform 0.18s ease, color 0.18s ease; }
 .member[open] .member-chevron { transform: rotate(90deg); color: var(--accent); }
 
@@ -1132,6 +1143,38 @@ footer {
   border-color: rgba(240, 93, 94, 0.55);
   background: rgba(240, 93, 94, 0.15);
   color: #ff8d8d;
+}
+
+
+/* Üye Özel Etiketi (Tag) */
+.member-tag-badge {
+  display: inline-flex;
+  align-items: center;
+  font: 600 0.6rem "JetBrains Mono", monospace;
+  letter-spacing: 0.04em;
+  color: var(--accent);
+  background: rgba(255, 176, 46, 0.09);
+  border: 1px solid rgba(255, 176, 46, 0.32);
+  padding: 0.1rem 0.42rem;
+  border-radius: 5px;
+  white-space: nowrap;
+  line-height: 1.25;
+}
+.perm-tag-row {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  margin-top: 0.55rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
+.perm-tag-row .mini-field {
+  flex: 1;
+  min-width: 0;
+  font-family: "Inter", sans-serif;
+  font-weight: 500;
+  font-size: 0.78rem;
+  padding: 0.34rem 0.55rem;
 }
 
 /* Mobil & Tablet Uyumu */

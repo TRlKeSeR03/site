@@ -707,7 +707,7 @@ function renderLogs() {
   });
 }
 
-$("logMemberFilter")?.addEventListener("change", () => { logLimit = 20; renderLogs(); });
+$("logMemberFilter")?.addEventListener("change", () => { logLimit = 10; renderLogs(); });
 $("logMoreBtn")?.addEventListener("click", () => { logLimit += 25; renderLogs(); });
 $("clearLogsBtn")?.addEventListener("click", async () => {
   if (!confirm("Tüm puan geçmişi kayıtları temizlensin mi?")) return;
