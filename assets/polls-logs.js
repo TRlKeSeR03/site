@@ -1,0 +1,669 @@
+/* === SQUAD ANKETLER & GEÇMİŞ (LOGS) === */
+
+/* === ANKETLER SİSTEMİ === */
+function syncMemberAndPollSelects() {
+  const allMembers = [...data.members]
+    .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+  const pollMembers = allMembers.filter(m => !isAdminMember(m));
+  const allMemberOpts = allMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+  const memberOpts = pollMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
+
+  ["pinMemberSelect", "memberLoginSelect", "pollTargetMember"].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    const prev = el.value;
+    const isTarget = id === "pollTargetMember";
+    const list = isTarget ? allMembers : pollMembers;
+    el.innerHTML = (isTarget ? allMemberOpts : memberOpts) || '<option value="">Üye yok</option>';
+    if (prev && list.some(m => m.id === prev)) el.value = prev;
+  });
+
+  const catEl = $("pollCategory");
+  if (catEl) {
+    const prevCat = catEl.value;
+    catEl.innerHTML = data.categories.map(c =>
+      `<option value="${esc(c.id)}">${esc(c.name)} (${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan)</option>`
+    ).join("") || '<option value="">Kategori yok</option>';
+    if (prevCat && data.categories.some(c => c.id === prevCat)) catEl.value = prevCat;
+  }
+
+  const votersHost = $("pollVotersList");
+  if (votersHost) {
+    const checkedIds = new Set([...votersHost.querySelectorAll("input:checked")].map(i => i.value));
+    votersHost.innerHTML = pollMembers.map(m => {
+      const checked = checkedIds.has(m.id);
+      return `<label class="voter-pill${checked ? " selected" : ""}">
+        <input type="checkbox" value="${esc(m.id)}"${checked ? " checked" : ""}>
+        <span>${esc(m.name)}</span>
+      </label>`;
+    }).join("");
+    votersHost.querySelectorAll("input[type=checkbox]").forEach(cb => cb.onchange = () => {
+      cb.closest(".voter-pill").classList.toggle("selected", cb.checked);
+      updateSelectedVotersCount();
+    });
+    updateSelectedVotersCount();
+  }
+  const logFilter = $("logMemberFilter");
+  if (logFilter) {
+    const prevLog = logFilter.value;
+    logFilter.innerHTML =
+      '<option value="">Tümü</option>' +
+      '<option value="__updates__">✨ Sadece güncellemeler</option>' +
+      '<option value="__scores__">📊 Sadece puanlar</option>' +
+      allMemberOpts;
+    if (prevLog && (prevLog === "__updates__" || prevLog === "__scores__" || allMembers.some(m => m.id === prevLog))) {
+      logFilter.value = prevLog;
+    }
+  }
+  updateMemberUI();
+}
+
+function updateSelectedVotersCount() {
+  const count = $("pollVotersList")?.querySelectorAll("input:checked").length || 0;
+  if ($("pollVotersCount")) $("pollVotersCount").textContent = `${count} kişi seçildi`;
+}
+
+function togglePollKindFields() {
+  const isGeneral = ($("pollKind")?.value || "score") === "general";
+  if ($("pollScoreFields")) $("pollScoreFields").hidden = isGeneral;
+  if ($("pollGeneralFields")) $("pollGeneralFields").hidden = !isGeneral;
+}
+
+function addPollOptionRow(value = "") {
+  const host = $("pollOptionsList");
+  if (!host) return;
+  if (host.children.length >= 8) return;
+  const row = document.createElement("div");
+  row.className = "poll-opt-row";
+  const inp = document.createElement("input");
+  inp.className = "field";
+  inp.maxLength = 100;
+  inp.placeholder = `Seçenek ${host.children.length + 1}`;
+  inp.value = value;
+  const rm = document.createElement("button");
+  rm.type = "button";
+  rm.className = "small";
+  rm.style.color = "#ff8d8d";
+  rm.textContent = "✕";
+  rm.title = "Seçeneği kaldır";
+  rm.onclick = () => {
+    if (host.children.length <= 2) return;
+    row.remove();
+    [...host.querySelectorAll("input")].forEach((el, idx) => { el.placeholder = `Seçenek ${idx + 1}`; });
+  };
+  row.append(inp, rm);
+  host.append(row);
+}
+
+function resetGeneralPollOptions() {
+  const host = $("pollOptionsList");
+  if (!host) return;
+  host.replaceChildren();
+  addPollOptionRow("");
+  addPollOptionRow("");
+}
+
+$("pollKind")?.addEventListener("change", togglePollKindFields);
+$("addPollOptionBtn")?.addEventListener("click", () => addPollOptionRow(""));
+$("pollSelectAllVoters")?.addEventListener("click", () => {
+  $("pollVotersList")?.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.checked = true;
+    cb.closest(".voter-pill").classList.add("selected");
+  });
+  updateSelectedVotersCount();
+});
+$("pollClearVoters")?.addEventListener("click", () => {
+  $("pollVotersList")?.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.checked = false;
+    cb.closest(".voter-pill").classList.remove("selected");
+  });
+  updateSelectedVotersCount();
+});
+resetGeneralPollOptions();
+
+$("pollAddToggle").onclick = () => {
+  syncMemberAndPollSelects();
+  togglePollKindFields();
+  $("pollForm").hidden = !$("pollForm").hidden;
+  setStatus("pollFormStatus", "");
+};
+$("pollCancel").onclick = () => {
+  $("pollForm").hidden = true;
+  setStatus("pollFormStatus", "");
+};
+
+$("pollForm").onsubmit = async e => {
+  e.preventDefault();
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  if (!password) { setStatus("pollFormStatus", "Önce yönetici girişi yap.", "err"); return; }
+
+  const kind = ($("pollKind")?.value || "score") === "general" ? "general" : "score";
+  const notify = !!$("pollNotify")?.checked;
+  const durationHours = Number($("pollDuration")?.value || 0);
+  let payload;
+
+  if (kind === "general") {
+    const title = $("pollQuestion").value.trim();
+    const description = $("pollGeneralDesc").value.trim();
+    const options = [...$("pollOptionsList").querySelectorAll("input")]
+      .map(i => i.value.trim())
+      .filter(Boolean);
+    if (!title) { setStatus("pollFormStatus", "Anket sorusunu yaz.", "err"); return; }
+    if (options.length < 2) { setStatus("pollFormStatus", "En az 2 seçenek girmelisin.", "err"); return; }
+    payload = { kind: "general", title, description, options, durationHours, notify };
+  } else {
+    const targetMemberId = $("pollTargetMember").value;
+    const categoryId = $("pollCategory").value;
+    const sign = Number($("pollSign").value) < 0 ? -1 : 1;
+    const amount = Math.abs(parseInt($("pollAmount").value, 10) || 1);
+    const delta = sign * amount;
+    const reason = $("pollReason").value.trim();
+    const allowedVoters = [...$("pollVotersList").querySelectorAll("input:checked")].map(i => i.value);
+
+    if (!allowedVoters.length) {
+      setStatus("pollFormStatus", "Oy kullanabilecek en az 1 üye seçmelisin.", "err");
+      return;
+    }
+
+    const m = data.members.find(x => x.id === targetMemberId);
+    const c = data.categories.find(x => x.id === categoryId);
+    if (!m || !c) {
+      setStatus("pollFormStatus", "Üye ve kategori seçimi geçersiz.", "err");
+      return;
+    }
+    payload = {
+      kind: "score",
+      targetMemberId: m.id,
+      targetMemberName: m.name,
+      categoryId: c.id,
+      categoryName: c.name,
+      categoryType: catSign(c) < 0 ? "negative" : "positive",
+      categoryWeight: catWeight(c),
+      delta,
+      reason,
+      allowedVoters,
+      durationHours,
+      notify
+    };
+  }
+
+  setStatus("pollFormStatus", "Anket oluşturuluyor...");
+  try {
+    const r = await fetch(POLLS_API, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      body: JSON.stringify(payload)
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Anket oluşturulamadı.");
+
+    $("pollReason").value = "";
+    $("pollAmount").value = "1";
+    $("pollQuestion").value = "";
+    $("pollGeneralDesc").value = "";
+    if ($("pollDuration")) $("pollDuration").value = "0";
+    resetGeneralPollOptions();
+    $("pollVotersList").querySelectorAll("input:checked").forEach(cb => {
+      cb.checked = false;
+      cb.closest(".voter-pill").classList.remove("selected");
+    });
+    updateSelectedVotersCount();
+    $("pollForm").hidden = true;
+    setStatus("pollFormStatus", "");
+    await loadPolls();
+
+    let msg = "Anket başlatıldı ✓";
+    if (res.push) {
+      if (!res.push.configured) msg += " (Bildirim anahtarları henüz ayarlanmamış.)";
+      else if (res.push.total === 0) msg += " (Henüz bildirim abonesi yok.)";
+      else msg += ` (${res.push.sent}/${res.push.total} cihaza bildirim gitti.)`;
+    }
+    setStatus("pollsStatus", msg, "ok");
+  } catch (err) {
+    setStatus("pollFormStatus", err.message, "err");
+  }
+};
+
+function formatPollDate(iso) {
+  if (!iso) return "";
+  try {
+    return new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }).format(new Date(iso));
+  } catch { return ""; }
+}
+
+function memberNameById(id) {
+  if (id === "admin") return "Hazım";
+  const m = data.members.find(x => x.id === id);
+  return m ? m.name : "Üye";
+}
+window.getMemberNameById = memberNameById;
+
+function formatTimeLeft(iso) {
+  if (!iso) return null;
+  const ms = Date.parse(iso) - Date.now();
+  if (!Number.isFinite(ms)) return null;
+  if (ms <= 0) return { expired: true, text: "⏱ Süre doldu" };
+  const totalMin = Math.ceil(ms / 60000);
+  const days = Math.floor(totalMin / 1440);
+  const hours = Math.floor((totalMin % 1440) / 60);
+  const mins = totalMin % 60;
+  if (days > 0) return { expired: false, text: `⏱ ${days}g ${hours}s kaldı` };
+  if (hours > 0) return { expired: false, text: `⏱ ${hours}s ${mins}dk kaldı` };
+  return { expired: false, text: `⏱ ${mins}dk kaldı` };
+}
+
+function renderPolls() {
+  const host = $("pollList");
+  if (!host) return;
+  const openCount = pollsData.filter(p => p.status === "open" && (!p.expiresAt || Date.now() < Date.parse(p.expiresAt))).length;
+  const badge = $("pollsBadge");
+  if (badge) {
+    if (openCount > 0) {
+      badge.textContent = String(openCount);
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+  }
+
+  if (!pollsData.length) {
+    host.innerHTML = '<p class="empty">Henüz açılmış anket yok.</p>';
+    return;
+  }
+
+  const auth = getMemberAuth();
+  const sorted = [...pollsData].sort((a, b) => {
+    if (a.status === "open" && b.status !== "open") return -1;
+    if (a.status !== "open" && b.status === "open") return 1;
+    return String(b.created || "").localeCompare(String(a.created || ""));
+  });
+
+  host.innerHTML = sorted.map(p => {
+    const votes = p.votes || {};
+    const timer = p.status === "open" ? formatTimeLeft(p.expiresAt) : null;
+    const isExpired = !!(timer && timer.expired);
+    const statusText = p.status === "open"
+      ? (isExpired ? "SÜRE DOLDU" : "AÇIK")
+      : (p.status === "applied" ? "UYGULANDI" : "KAPATILDI");
+    const statusCls = (p.status === "open" && isExpired) ? "closed" : p.status;
+    const timerHtml = timer ? `<span class="poll-timer${timer.expired ? " expired" : ""}">${esc(timer.text)}</span>` : "";
+
+    const commentCount = Number(p.commentCount) || 0;
+    const isCommentsOpen = openPollComments.has(p.id);
+    const commentToggleBtn = `<button type="button" class="small" data-toggle-poll-comments="${esc(p.id)}">💬 Yorumlar (${commentCount})</button>`;
+    const commentsBoxHtml = isCommentsOpen
+      ? `<div class="poll-comments-box" data-poll-comments-box="${esc(p.id)}">${buildInlineCommentsHtml("poll", p.id)}</div>`
+      : "";
+
+    if (p.kind === "general") {
+      const options = Array.isArray(p.options) ? p.options : [];
+      const voteEntries = Object.entries(votes).filter(([mid]) => !ADMIN_MEMBER_IDS.has(mid));
+      const totalVotes = voteEntries.length;
+      const canVote = p.status === "open" && !isExpired && !!auth;
+      const myVote = (auth && votes[auth.memberId]) ? votes[auth.memberId] : null;
+
+      const optionsHtml = options.map(opt => {
+        const votersForOpt = voteEntries.filter(([, chosen]) => chosen === opt.id).map(([mid]) => mid);
+        const cnt = votersForOpt.length;
+        const pct = totalVotes > 0 ? Math.round((cnt / totalVotes) * 100) : 0;
+        const isMine = myVote === opt.id;
+        const voterChips = votersForOpt.length
+          ? `<div class="general-opt-voters">${votersForOpt.map(mid => `<span class="mini-voter">${esc(memberNameById(mid))}</span>`).join("")}</div>`
+          : "";
+        return `<div class="general-opt${canVote ? " can-vote" : ""}${isMine ? " my-choice" : ""}"${canVote ? ` data-vote-general="${esc(p.id)}" data-vote-opt="${esc(opt.id)}" role="button" tabindex="0"` : ""}>
+          <div class="general-opt-bar" style="width:${pct}%"></div>
+          <div class="general-opt-content">
+            <span class="general-opt-label">${isMine ? "✓ " : ""}${esc(opt.label)}</span>
+            <span class="general-opt-stats">${cnt} oy · %${pct}</span>
+          </div>
+          ${voterChips}
+        </div>`;
+      }).join("");
+
+      let actionBtns = commentToggleBtn;
+      if (p.status === "open" && isExpired && !isAdmin) {
+        actionBtns += `<span class="muted" style="font-size:0.78rem">Oylama süresi doldu.</span>`;
+      } else if (p.status === "open" && !auth && !isAdmin) {
+        actionBtns += `<span class="muted" style="font-size:0.78rem">Oy vermek için sağ üstten Üye Girişi yap.</span>`;
+      }
+      if (isAdmin) {
+        if (p.status === "open") {
+          actionBtns += `<button type="button" class="small" data-close-poll="${esc(p.id)}">✕ Kapat</button>`;
+        }
+        actionBtns += `<button type="button" class="small" style="color:#ff8d8d" data-del-poll="${esc(p.id)}">Sil</button>`;
+      }
+
+      return `<article class="poll-card is-${esc(statusCls)}">
+        <div class="poll-head">
+          <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+            <span class="poll-badge ${esc(statusCls)}">${statusText}</span>
+            <span class="poll-kind-chip">NORMAL</span>
+            ${timerHtml}
+          </div>
+          <span class="video-date">${esc(formatPollDate(p.created))}</span>
+        </div>
+        <div class="poll-title">${esc(p.title)}</div>
+        ${p.description ? `<p class="poll-reason">${esc(p.description)}</p>` : ""}
+        <div class="general-options">${optionsHtml}</div>
+        <div class="poll-summary">${totalVotes} oy kullanıldı · Tüm üyeler oy kullanabilir</div>
+        <div class="poll-actions">${actionBtns}</div>
+        ${commentsBoxHtml}
+      </article>`;
+    }
+
+    // Puanlama anketi
+    const allowed = Array.isArray(p.allowedVoters) ? p.allowedVoters : [];
+    let yesCount = 0, noCount = 0, pendingCount = 0;
+
+    const votersHtml = allowed.map(vid => {
+      const v = votes[vid];
+      if (v === "yes") yesCount++;
+      else if (v === "no") noCount++;
+      else pendingCount++;
+      const cls = v === "yes" ? "yes" : (v === "no" ? "no" : "pending");
+      const icon = v === "yes" ? "✓ Evet" : (v === "no" ? "✕ Hayır" : "⏳ Bekliyor");
+      return `<span class="voter-chip ${cls}">${esc(memberNameById(vid))}: ${icon}</span>`;
+    }).join("");
+
+    const liveCat = data.categories.find(c => c.id === p.categoryId);
+    const w = liveCat ? catWeight(liveCat) : (Number(p.categoryWeight) || 1);
+    const sign = liveCat ? catSign(liveCat) : (p.categoryType === "negative" ? -1 : 1);
+    const pointEffect = sign * w * Number(p.delta || 0);
+    const deltaLabel = `${p.delta > 0 ? "+" : ""}${p.delta} adet`;
+    const effectLabel = `${pointEffect > 0 ? "+" : ""}${fmtNum(pointEffect)} puan`;
+
+    const canVote = p.status === "open" && !isExpired && auth && allowed.includes(auth.memberId);
+    const myVote = canVote ? votes[auth.memberId] : null;
+
+    let actionBtns = "";
+    if (canVote) {
+      actionBtns += `<button type="button" class="small vote-btn${myVote === "yes" ? " active-yes" : ""}" data-vote-poll="${esc(p.id)}" data-vote-choice="yes">✓ Evet</button>`;
+      actionBtns += `<button type="button" class="small vote-btn${myVote === "no" ? " active-no" : ""}" data-vote-poll="${esc(p.id)}" data-vote-choice="no">✕ Hayır</button>`;
+    } else if (p.status === "open" && isExpired && !isAdmin) {
+      actionBtns += `<span class="muted" style="font-size:0.78rem">Oylama süresi doldu.</span>`;
+    } else if (p.status === "open" && !auth && !isAdmin) {
+      actionBtns += `<span class="muted" style="font-size:0.78rem">Oy yetkin varsa sağ üstten Üye Girişi yap.</span>`;
+    }
+
+    actionBtns += commentToggleBtn;
+
+    if (isAdmin) {
+      if (p.status === "open") {
+        actionBtns += `<button type="button" class="small primary" data-apply-poll="${esc(p.id)}">✓ Sonucu Uygula (${esc(deltaLabel)})</button>`;
+        actionBtns += `<button type="button" class="small" data-close-poll="${esc(p.id)}">✕ Kapat</button>`;
+      }
+      actionBtns += `<button type="button" class="small" style="color:#ff8d8d" data-del-poll="${esc(p.id)}">Sil</button>`;
+    }
+
+    return `<article class="poll-card is-${esc(statusCls)}">
+      <div class="poll-head">
+        <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
+          <span class="poll-badge ${esc(statusCls)}">${statusText}</span>
+          <span class="poll-kind-chip">PUANLAMA</span>
+          ${timerHtml}
+        </div>
+        <span class="video-date">${esc(formatPollDate(p.created))}</span>
+      </div>
+      <div class="poll-title">
+        ${esc(p.targetMemberName)} → ${esc(p.categoryName)}
+        <span class="poll-impact ${pointEffect >= 0 ? "pos" : "neg"}">${esc(deltaLabel)} (${esc(effectLabel)})</span>
+      </div>
+      ${p.reason ? `<p class="poll-reason">${esc(p.reason)}</p>` : ""}
+      <div class="poll-voters">${votersHtml}</div>
+      <div class="poll-summary">${yesCount} Evet · ${noCount} Hayır · ${pendingCount} Bekliyor</div>
+      <div class="poll-actions">${actionBtns}</div>
+      ${commentsBoxHtml}
+    </article>`;
+  }).join("");
+
+  // Yorum aç/kapat
+  host.querySelectorAll("[data-toggle-poll-comments]").forEach(b => b.onclick = async () => {
+    const pid = b.dataset.togglePollComments;
+    if (openPollComments.has(pid)) {
+      openPollComments.delete(pid);
+      renderPolls();
+    } else {
+      openPollComments.add(pid);
+      renderPolls();
+      await fetchComments("poll", pid);
+      renderInlinePollComments(pid);
+    }
+  });
+
+  // Açık yorum kutularını bağla
+  host.querySelectorAll("[data-poll-comments-box]").forEach(box => {
+    bindInlineCommentEvents("poll", box.dataset.pollCommentsBox, box);
+  });
+
+  // Normal anket oylama
+  host.querySelectorAll("[data-vote-general]").forEach(el => {
+    const submitVote = async () => {
+      const authNow = getMemberAuth();
+      if (!authNow) return;
+      try {
+        const r = await fetch(`${POLLS_API}/${el.dataset.voteGeneral}/vote`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Member-Id": authNow.memberId,
+            "X-Member-Pin": authNow.pin
+          },
+          body: JSON.stringify({ optionId: el.dataset.voteOpt })
+        });
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok) throw Error(res.error || "Oy verilemedi.");
+        await loadPolls();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+    el.onclick = submitVote;
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); submitVote(); } };
+  });
+
+  // Puanlama anketi oylama
+  host.querySelectorAll("[data-vote-poll]").forEach(b => b.onclick = async () => {
+    const authNow = getMemberAuth();
+    if (!authNow) return;
+    b.disabled = true;
+    try {
+      const r = await fetch(`${POLLS_API}/${b.dataset.votePoll}/vote`, {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "X-Member-Id": authNow.memberId,
+          "X-Member-Pin": authNow.pin
+        },
+        body: JSON.stringify({ choice: b.dataset.voteChoice })
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Oy verilemedi.");
+      await loadPolls();
+    } catch (e) {
+      alert(e.message);
+      b.disabled = false;
+    }
+  });
+
+  host.querySelectorAll("[data-apply-poll]").forEach(b => b.onclick = async () => {
+    if (!confirm("Bu anketin puanı tabloya doğrudan işlensin ve anket kapatılsın mı?")) return;
+    const password = localStorage.getItem(TOKEN_KEY) || "";
+    b.disabled = true;
+    setStatus("pollsStatus", "Puan tabloya işleniyor...");
+    try {
+      const r = await fetch(`${POLLS_API}/${b.dataset.applyPoll}/apply`, {
+        method: "POST",
+        headers: { "X-Admin-Password": password }
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Uygulanamadı.");
+      await loadData();
+      await loadLogs();
+      await loadPolls();
+      setStatus("pollsStatus", "Anket sonucu puan tablosuna işlendi ✓", "ok");
+    } catch (e) {
+      setStatus("pollsStatus", e.message, "err");
+      b.disabled = false;
+    }
+  });
+
+  host.querySelectorAll("[data-close-poll]").forEach(b => b.onclick = async () => {
+    if (!confirm("Anket kapatılsın mı?")) return;
+    const password = localStorage.getItem(TOKEN_KEY) || "";
+    try {
+      const r = await fetch(`${POLLS_API}/${b.dataset.closePoll}/close`, {
+        method: "POST",
+        headers: { "X-Admin-Password": password }
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Kapatılamadı.");
+      await loadPolls();
+    } catch (e) { alert(e.message); }
+  });
+
+  host.querySelectorAll("[data-del-poll]").forEach(b => b.onclick = async () => {
+    if (!confirm("Bu anket tamamen silinsin mi?")) return;
+    const password = localStorage.getItem(TOKEN_KEY) || "";
+    try {
+      const r = await fetch(`${POLLS_API}/${b.dataset.delPoll}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Password": password }
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Silinemedi.");
+      openPollComments.delete(b.dataset.delPoll);
+      await loadPolls();
+    } catch (e) { alert(e.message); }
+  });
+}
+
+async function loadPolls() {
+  try {
+    const r = await fetch(POLLS_API + "?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw Error("Anketler yüklenemedi.");
+    const res = await r.json();
+    pollsData = Array.isArray(res.polls) ? res.polls : [];
+    renderPolls();
+    setStatus("pollsStatus", "");
+  } catch (e) {
+    setStatus("pollsStatus", e.message, "err");
+  }
+}
+window.loadPolls = loadPolls;
+
+/* === PUAN GEÇMİŞİ (LOGS) === */
+function renderLogs() {
+  const host = $("logList");
+  const clearBtn = $("clearLogsBtn");
+  const moreBtn = $("logMoreBtn");
+  if (!host) return;
+  if (clearBtn) clearBtn.classList.toggle("hidden", !isAdmin || !logsData.length);
+
+  const filterVal = $("logMemberFilter")?.value || "";
+  const filtered = !filterVal
+    ? logsData
+    : (filterVal === "__updates__"
+      ? logsData.filter(l => l.source === "update")
+      : (filterVal === "__scores__"
+        ? logsData.filter(l => l.source !== "update")
+        : logsData.filter(l => l.memberId === filterVal)));
+
+  if (!filtered.length) {
+    host.innerHTML = '<p class="empty" style="margin:0">Henüz geçmiş kaydı yok.</p>';
+    moreBtn?.classList.add("hidden");
+    return;
+  }
+
+  const slice = filtered.slice(0, logLimit);
+  host.innerHTML = slice.map(l => {
+    if (l.source === "update") {
+      const summary = Array.isArray(l.items) && l.items.length
+        ? l.items.slice(0, 2).join(" · ") + (l.items.length > 2 ? ` (+${l.items.length - 2} madde)` : "")
+        : (l.reason || "");
+      return `<div class="log-row is-update">
+        <div class="log-main">
+          <div class="log-line">
+            <span class="log-source is-update">Güncelleme</span>
+            ${l.version ? `<span class="cl-ver">${esc(l.version)}</span>` : ""}
+            <strong>${esc(l.title || "Site güncellendi")}</strong>
+          </div>
+          ${summary ? `<div class="log-reason">${esc(summary)}</div>` : ""}
+        </div>
+        <div class="log-right">
+          <button type="button" class="small mini-link-btn" data-open-cl="1">Detay</button>
+          <span class="video-date">${esc(formatPollDate(l.created))}</span>
+          ${isAdmin ? `<button type="button" class="chat-del-btn" data-del-log="${esc(l.id)}" title="Kaydı sil">✕</button>` : ""}
+        </div>
+      </div>`;
+    }
+
+    const pts = Number(l.pointEffect || 0);
+    const deltaText = `${l.delta > 0 ? "+" : ""}${l.delta} adet (${pts > 0 ? "+" : ""}${fmtNum(pts)} puan)`;
+    const srcText = l.source === "poll" ? "Anket" : "Manuel";
+    return `<div class="log-row">
+      <div class="log-main">
+        <div class="log-line">
+          <strong>${esc(l.memberName)}</strong>
+          <span class="muted">→ ${esc(l.categoryName)}</span>
+          <span class="log-delta ${pts >= 0 ? "pos" : "neg"}">${esc(deltaText)}</span>
+          <span class="log-source">${srcText}</span>
+        </div>
+        ${l.reason ? `<div class="log-reason">${esc(l.reason)}</div>` : ""}
+      </div>
+      <div class="log-right">
+        <span class="video-date">${esc(formatPollDate(l.created))}</span>
+        ${isAdmin ? `<button type="button" class="chat-del-btn" data-del-log="${esc(l.id)}" title="Kaydı sil">✕</button>` : ""}
+      </div>
+    </div>`;
+  }).join("");
+
+  host.querySelectorAll("[data-open-cl]").forEach(b => b.onclick = () => openChangelogModal(false));
+
+  if (moreBtn) {
+    if (filtered.length > logLimit) {
+      moreBtn.classList.remove("hidden");
+      moreBtn.textContent = `Daha fazla göster (${filtered.length - logLimit} kayıt daha)`;
+    } else {
+      moreBtn.classList.add("hidden");
+    }
+  }
+
+  host.querySelectorAll("[data-del-log]").forEach(b => b.onclick = async () => {
+    if (!confirm("Bu geçmiş kaydı silinsin mi?")) return;
+    const password = localStorage.getItem(TOKEN_KEY) || "";
+    try {
+      const r = await fetch(`${LOGS_API}/${b.dataset.delLog}`, {
+        method: "DELETE",
+        headers: { "X-Admin-Password": password }
+      });
+      if (!r.ok) throw Error("Silinemedi.");
+      await loadLogs();
+    } catch (e) { alert(e.message); }
+  });
+}
+
+$("logMemberFilter")?.addEventListener("change", () => { logLimit = 20; renderLogs(); });
+$("logMoreBtn")?.addEventListener("click", () => { logLimit += 25; renderLogs(); });
+$("clearLogsBtn")?.addEventListener("click", async () => {
+  if (!confirm("Tüm puan geçmişi kayıtları temizlensin mi?")) return;
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  try {
+    const r = await fetch(LOGS_API, { method: "DELETE", headers: { "X-Admin-Password": password } });
+    if (!r.ok) throw Error("Temizlenemedi.");
+    await loadLogs();
+    setStatus("logsStatus", "Geçmiş temizlendi.", "ok");
+  } catch (e) { setStatus("logsStatus", e.message, "err"); }
+});
+
+async function loadLogs() {
+  try {
+    const r = await fetch(LOGS_API + "?_=" + Date.now(), { cache: "no-store" });
+    if (!r.ok) throw Error("Geçmiş yüklenemedi.");
+    const res = await r.json();
+    logsData = Array.isArray(res.logs) ? res.logs : [];
+    renderLogs();
+    setStatus("logsStatus", "");
+  } catch (e) {
+    setStatus("logsStatus", e.message, "err");
+  }
+}
