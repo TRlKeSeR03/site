@@ -837,7 +837,7 @@ const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const TOKEN_KEY = "squad_score_admin_password";
 const MEMBER_AUTH_KEY = "squad_member_auth";
-const ADMIN_MEMBER_IDS = new Set(["9df39541-d6da-404a-b9e9-1693002bbae9"]); // Hazım (yönetici — üye girişi ve anketler dışı)
+const ADMIN_MEMBER_IDS = new Set(["9df39541-d6da-404a-b9e9-1693002bbae9"]); // Hazım (yönetici — üye girişi ve oy kullanma dışı, anket hedefi olabilir)
 const isAdminMember = m => !!m && ADMIN_MEMBER_IDS.has(m.id);
 let data = { categories: [], members: [] }, isAdmin = false, dirty = false, avatarTargetId = null;
 let memberPins = {}, pollsData = [];
@@ -1377,17 +1377,20 @@ $("savePinBtn").onclick = () => {
 
 /* === ANKETLER SİSTEMİ === */
 function syncMemberAndPollSelects() {
-  const pollMembers = data.members
-    .filter(m => !isAdminMember(m))
+  const allMembers = [...data.members]
     .sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+  const pollMembers = allMembers.filter(m => !isAdminMember(m));
+  const allMemberOpts = allMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
   const memberOpts = pollMembers.map(m => `<option value="${esc(m.id)}">${esc(m.name)}</option>`).join("");
 
   ["pinMemberSelect", "memberLoginSelect", "pollTargetMember"].forEach(id => {
     const el = $(id);
     if (!el) return;
     const prev = el.value;
-    el.innerHTML = memberOpts || '<option value="">Üye yok</option>';
-    if (prev && pollMembers.some(m => m.id === prev)) el.value = prev;
+    const isTarget = id === "pollTargetMember";
+    const list = isTarget ? allMembers : pollMembers;
+    el.innerHTML = (isTarget ? allMemberOpts : memberOpts) || '<option value="">Üye yok</option>';
+    if (prev && list.some(m => m.id === prev)) el.value = prev;
   });
 
   const catEl = $("pollCategory");
@@ -1453,7 +1456,7 @@ $("pollForm").onsubmit = async e => {
 
   const m = data.members.find(x => x.id === targetMemberId);
   const c = data.categories.find(x => x.id === categoryId);
-  if (!m || !c || isAdminMember(m)) {
+  if (!m || !c) {
     setStatus("pollFormStatus", "Üye ve kategori seçimi geçersiz.", "err");
     return;
   }
