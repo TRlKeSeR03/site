@@ -192,17 +192,15 @@ button:active { transform: scale(0.98); }
   margin-top: 0.65rem;
   transition: border-color 0.18s ease, background 0.18s ease;
 }
-/* Arka plan sadece üst şeritte: kart açık da kapalı da olsa aynı kırpma */
-.member.has-banner { padding-top: 0; padding-bottom: 0; }
-.member.has-banner .member-head {
-  margin: 0 -1.05rem;
-  padding: 0.6rem 1.05rem;
-  aspect-ratio: 6 / 1;
-  background-image: linear-gradient(90deg, rgba(11, 13, 18, 0.85) 0%, rgba(11, 13, 18, 0.55) 45%, rgba(11, 13, 18, 0.15) 100%), var(--member-banner);
+.member.has-banner {
+  background-color: var(--surface);
+  background-image: linear-gradient(90deg, rgba(11, 13, 18, 0.92) 0%, rgba(11, 13, 18, 0.80) 46%, rgba(11, 13, 18, 0.56) 100%), var(--member-banner);
   background-size: cover;
   background-position: center;
 }
-.member.has-banner[open] .member-details { padding-bottom: 0.85rem; }
+.member.has-banner[open] {
+  background-image: linear-gradient(180deg, rgba(11, 13, 18, 0.82) 0%, rgba(11, 13, 18, 0.93) 34%, rgba(11, 13, 18, 0.96) 100%), var(--member-banner);
+}
 .member:hover { border-color: var(--border-hover); }
 .member[open] { border-color: rgba(255, 176, 46, 0.35); background: var(--surface-2); }
 .member-head {
