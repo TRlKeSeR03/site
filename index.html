@@ -551,9 +551,17 @@
 </div>
 
 
-<script src="assets/core.js?v=8"></script>
+<script>
+try {
+  if (localStorage.getItem("squad_score_admin_password") || localStorage.getItem("squad_member_auth")) {
+    document.getElementById("authGateWall").classList.add("hidden");
+    document.getElementById("appShell").classList.remove("hidden");
+  }
+} catch {}
+</script>
+<script src="assets/core.js?v=9"></script>
 <script src="assets/polls-logs.js?v=4"></script>
-<script src="assets/social.js?v=8"></script>
+<script src="assets/social.js?v=9"></script>
 <script src="assets/edits.js?v=8"></script>
 </body>
 </html>
