@@ -4,14 +4,14 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>squad</title>
-<meta name="description" content="Squad saygınlık tablosu, anketler ve video galerisi.">
+<meta name="description" content="Squad saygınlık tablosu, anketler ve medya arşivi.">
 <meta name="theme-color" content="#08090c">
 <meta property="og:title" content="squad">
-<meta property="og:description" content="Ceza &amp; saygınlık puanları ve squad video arşivi.">
+<meta property="og:description" content="Ceza &amp; saygınlık puanları, anketler ve squad medya arşivi.">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://trlkeser03.github.io/site/">
 <meta property="og:image" content="https://trlkeser03.github.io/site/assets/og-cover.png">
-<meta property="og:image:width" content="512">
+<meta property="og:image:width" content="512"a>
 <meta property="og:image:height" content="512">
 <meta name="twitter:card" content="summary">
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
@@ -570,6 +570,129 @@ footer {
   font-weight: 600;
 }
 
+
+/* Bildirim Butonu */
+.push-active-btn {
+  border-color: rgba(255, 176, 46, 0.55) !important;
+  color: var(--accent) !important;
+  background: var(--accent-dim) !important;
+}
+.inline-check {
+  display: inline-flex !important;
+  align-items: center;
+  gap: 0.45rem;
+  font: 500 0.8rem "Inter", sans-serif;
+  color: var(--ink) !important;
+  cursor: pointer;
+  margin: 0.35rem 0 0.85rem !important;
+}
+.inline-check input {
+  accent-color: var(--accent);
+  width: 15px;
+  height: 15px;
+  margin: 0;
+}
+
+/* Normal Anket Seçenek Oluşturma & Gösterim */
+.poll-opt-row {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+  margin-bottom: 0.45rem;
+}
+.poll-opt-row .field {
+  margin: 0;
+  flex: 1;
+}
+.general-options {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+  margin: 0.6rem 0 0.7rem;
+}
+.general-opt {
+  position: relative;
+  border: 1px solid var(--border);
+  background: var(--surface-2);
+  border-radius: 10px;
+  padding: 0.62rem 0.8rem;
+  overflow: hidden;
+  transition: border-color 0.16s ease, background 0.16s ease;
+}
+.general-opt.can-vote {
+  cursor: pointer;
+}
+.general-opt.can-vote:hover {
+  border-color: rgba(255, 176, 46, 0.55);
+}
+.general-opt.my-choice {
+  border-color: var(--accent);
+}
+.general-opt-bar {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: rgba(255, 176, 46, 0.14);
+  pointer-events: none;
+  transition: width 0.25s ease;
+}
+.general-opt.my-choice .general-opt-bar {
+  background: rgba(255, 176, 46, 0.22);
+}
+.general-opt-content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.65rem;
+}
+.general-opt-label {
+  font-size: 0.9rem;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+.general-opt-stats {
+  font: 700 0.74rem "JetBrains Mono", monospace;
+  color: var(--accent);
+  white-space: nowrap;
+}
+.general-opt-voters {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  margin-top: 0.42rem;
+}
+.mini-voter {
+  font: 500 0.7rem "Inter", sans-serif;
+  color: var(--muted);
+  background: rgba(8, 9, 12, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 0.14rem 0.45rem;
+  border-radius: 999px;
+}
+.poll-kind-chip {
+  font: 700 0.62rem "JetBrains Mono", monospace;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+  background: rgba(255, 255, 255, 0.06);
+  padding: 0.2rem 0.48rem;
+  border-radius: 6px;
+}
+.voter-quick-bar {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+  margin-top: 0.35rem;
+}
+.mini-link-btn {
+  padding: 0.2rem 0.5rem;
+  font-size: 0.7rem;
+  border-radius: 6px;
+}
+
 /* Mobil & Tablet Uyumu */
 @media (max-width: 680px) {
   .navbar-inner { flex-wrap: wrap; padding: 0.65rem 0.9rem; gap: 0.65rem; }
@@ -581,7 +704,8 @@ footer {
   .poll-form-grid { grid-template-columns: minmax(0, 1fr); }
 }
 </style>
-<link rel="stylesheet" href="assets/edits.css?v=4">
+<link rel="manifest" href="manifest.json">
+<link rel="stylesheet" href="assets/edits.css?v=5">
 </head>
 <body>
 
@@ -591,9 +715,10 @@ footer {
     <nav class="site-nav" aria-label="Site bölümleri">
       <button id="navHome" aria-selected="true">Ana sayfa</button>
       <button id="navPolls" aria-selected="false">Anketler <span id="pollsBadge" class="nav-badge hidden">0</span></button>
-      <button id="navEdits" aria-selected="false">Videolar <span id="pendingBadge" class="nav-badge hidden">0</span></button>
+      <button id="navEdits" aria-selected="false">Medya <span id="pendingBadge" class="nav-badge hidden">0</span></button>
     </nav>
     <div class="nav-actions">
+      <button id="pushTrigger" class="small" title="Chrome bildirimleri" aria-label="Bildirim ayarları">🔔</button>
       <button id="memberTrigger" class="small" title="Üye girişi">👤 Üye</button>
       <button id="adminTrigger" class="small" title="Yönetici paneli">⚙ Yönetici</button>
     </div>
@@ -636,33 +761,69 @@ footer {
 
     <section class="panel">
       <form id="pollForm" class="poll-form" hidden>
-        <div class="poll-form-grid">
-          <label>Hedef üye
-            <select class="field" id="pollTargetMember" required></select>
-          </label>
-          <label>Kategori
-            <select class="field" id="pollCategory" required></select>
-          </label>
-          <label>İşlem
-            <select class="field" id="pollSign">
-              <option value="1">Adet Ekle (+)</option>
-              <option value="-1">Adet Çıkar (−)</option>
-            </select>
-          </label>
-          <label>Adet
-            <input class="field" id="pollAmount" type="number" min="1" step="1" value="1" required>
-          </label>
-        </div>
-        <label>Sebep / Açıklama
-          <input class="field" id="pollReason" maxlength="300" placeholder="Örn. Cuma namazına geldi mi?">
+        <label>Anket türü
+          <select class="field" id="pollKind">
+            <option value="score">Puanlama anketi (hedef üye &amp; kategori)</option>
+            <option value="general">Normal anket (soru &amp; seçenekler · tüm üyeler)</option>
+          </select>
         </label>
-        <div style="margin-bottom:0.85rem">
-          <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem">
-            <span style="font-size:0.78rem;color:var(--muted)">Oy kullanabilecek üyeler (sadece seçtiklerin oy basabilir)</span>
-            <span id="pollVotersCount" class="mono" style="font-size:0.72rem;color:var(--accent)">0 kişi seçildi</span>
+
+        <div id="pollScoreFields">
+          <div class="poll-form-grid">
+            <label>Hedef üye
+              <select class="field" id="pollTargetMember"></select>
+            </label>
+            <label>Kategori
+              <select class="field" id="pollCategory"></select>
+            </label>
+            <label>İşlem
+              <select class="field" id="pollSign">
+                <option value="1">Adet Ekle (+)</option>
+                <option value="-1">Adet Çıkar (−)</option>
+              </select>
+            </label>
+            <label>Adet
+              <input class="field" id="pollAmount" type="number" min="1" step="1" value="1">
+            </label>
           </div>
-          <div id="pollVotersList" class="voter-grid"></div>
+          <label>Sebep / Açıklama
+            <input class="field" id="pollReason" maxlength="300" placeholder="Örn. Cuma namazına geldi mi?">
+          </label>
+          <div style="margin-bottom:0.85rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+              <span style="font-size:0.78rem;color:var(--muted)">Oy kullanabilecek üyeler (sadece seçtiklerin oy basabilir)</span>
+              <span id="pollVotersCount" class="mono" style="font-size:0.72rem;color:var(--accent)">0 kişi seçildi</span>
+            </div>
+            <div class="voter-quick-bar">
+              <button type="button" class="small mini-link-btn" id="pollSelectAllVoters">Tümünü seç</button>
+              <button type="button" class="small mini-link-btn" id="pollClearVoters">Temizle</button>
+            </div>
+            <div id="pollVotersList" class="voter-grid"></div>
+          </div>
         </div>
+
+        <div id="pollGeneralFields" hidden>
+          <label>Anket sorusu
+            <input class="field" id="pollQuestion" maxlength="200" placeholder="Örn. Bu akşam hangi oyunu oynayalım?">
+          </label>
+          <label>Açıklama (isteğe bağlı)
+            <input class="field" id="pollGeneralDesc" maxlength="400" placeholder="Kısa not...">
+          </label>
+          <div style="margin-bottom:0.65rem">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.4rem">
+              <span style="font-size:0.78rem;color:var(--muted)">Seçenekler (2–8 adet)</span>
+              <button type="button" class="small mini-link-btn" id="addPollOptionBtn">+ Seçenek ekle</button>
+            </div>
+            <div id="pollOptionsList"></div>
+          </div>
+          <p class="muted" style="font-size:0.76rem;margin:0 0 0.7rem">Giriş yapan tüm üyeler oy kullanabilir (oylar açık görünür).</p>
+        </div>
+
+        <label class="inline-check">
+          <input type="checkbox" id="pollNotify" checked>
+          <span>Bildirim abonelerine tek seferlik Chrome bildirimi gönder</span>
+        </label>
+
         <div class="form-actions">
           <button class="primary" type="submit">Anketi başlat</button>
           <button type="button" id="pollCancel">İptal</button>
@@ -680,17 +841,31 @@ footer {
   <div class="wrap">
     <div class="section-head">
       <div>
-        <h2>Videolar</h2>
-        <p class="sub">Video galerisi · Maksimum 50 MB (MP4 / WebM)</p>
+        <h2>Medya</h2>
+        <p class="sub">Fotoğraf &amp; video arşivi · Klasörlü · Maks. 50 MB video / 15 MB fotoğraf</p>
       </div>
-      <button id="editAddToggle" class="primary">+ Video gönder</button>
+      <div class="media-head-actions">
+        <button id="folderAddToggle" class="hidden">+ Klasör aç</button>
+        <button id="editAddToggle" class="primary">+ Medya gönder</button>
+      </div>
     </div>
 
     <section class="panel">
+      <form id="folderForm" class="folder-form" hidden>
+        <div id="folderParentHint" class="mono muted" style="font-size:0.72rem;margin-bottom:0.5rem">Konum: Ana klasör</div>
+        <div class="toolbar">
+          <input class="field" id="newFolderName" maxlength="60" placeholder="Klasör adı (örn. Kaş 2026)" required>
+          <button class="primary" type="submit">Oluştur</button>
+          <button type="button" id="folderCancel">İptal</button>
+        </div>
+        <p id="folderStatus" class="status"></p>
+      </form>
+
       <form id="editForm" class="edit-form" hidden>
-        <label>Video başlığı<input class="field" id="editTitle" required maxlength="100" placeholder="Örn. CS2 Ace Edit"></label>
+        <label>Başlık (boş bırakılırsa dosya adı kullanılır)<input class="field" id="editTitle" maxlength="100" placeholder="Örn. CS2 Ace Edit veya Gün Batımı"></label>
+        <label>Klasör<select class="field" id="editFolder"></select></label>
         <label>Açıklama<textarea class="field" id="editDesc" maxlength="500" placeholder="Kısa bir not..."></textarea></label>
-        <label id="editFileLabel">Video dosyası (MP4 / WebM · Maks. 50 MB)<input class="field" id="editFile" required type="file" accept="video/mp4,video/webm"></label>
+        <label id="editFileLabel">Fotoğraf veya video dosyası (MP4 / WebM / JPG / PNG / WebP / GIF)<input class="field" id="editFile" required type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif"></label>
         <div class="form-actions">
           <button class="primary" type="submit">Gönder / Kaydet</button>
           <button type="button" id="editCancel">İptal</button>
@@ -698,19 +873,30 @@ footer {
         <p id="editStatus" class="status" role="status"></p>
       </form>
 
+      <nav id="mediaBreadcrumbs" class="media-breadcrumbs" aria-label="Klasör yolu"></nav>
+
       <div class="toolbar" style="margin-bottom:1rem">
-        <input class="field" id="videoSearch" placeholder="Video başlığı veya açıklama ara...">
-        <select class="field" id="videoSort" aria-label="Video sıralama" style="max-width:220px">
+        <input class="field" id="videoSearch" placeholder="Başlık veya açıklama ara (tüm klasörlerde)...">
+        <select class="field" id="mediaTypeFilter" aria-label="Tür filtresi" style="max-width:165px">
+          <option value="all">Tümü</option>
+          <option value="image">Fotoğraflar</option>
+          <option value="video">Videolar</option>
+        </select>
+        <select class="field" id="videoSort" aria-label="Sıralama" style="max-width:190px">
           <option value="newest">En yeni</option>
           <option value="likes">En çok beğenilen</option>
         </select>
       </div>
 
-      <p id="galleryStatus" class="status"></p>
+      <p id="galleryStatus" class="status" style="margin:0 0 0.75rem"></p>
+      <p id="mediaSearchHint" class="search-hint" hidden></p>
+
+      <div id="folderGrid" class="folder-grid" hidden></div>
+      <div id="mediaItemsLabel" class="media-section-label" hidden>İÇERİKLER</div>
       <div id="editGrid" class="edit-grid"></div>
 
       <section id="pendingArea" hidden>
-        <h3>Onay bekleyen videolar</h3>
+        <h3>Onay bekleyen içerikler</h3>
         <div id="pendingGrid" class="edit-grid"></div>
       </section>
     </section>
@@ -779,6 +965,19 @@ footer {
           <div id="pinList"></div>
         </div>
         <div class="admin-section">
+          <strong>Bildirim / Duyuru gönder (Chrome)</strong>
+          <p class="muted" id="pushAdminCount">Abone sayısı kontrol ediliyor...</p>
+          <input class="field" id="pushTitle" maxlength="80" placeholder="Başlık (örn. squad Duyuru)" value="squad">
+          <input class="field" id="pushBody" maxlength="240" placeholder="Mesaj (örn. Yeni anket açıldı, oy verin!)">
+          <select class="field" id="pushUrl" aria-label="Bildirim bağlantısı">
+            <option value="./#anketler">Tıklayınca: Anketler sekmesini aç</option>
+            <option value="./#medya">Tıklayınca: Medya sekmesini aç</option>
+            <option value="./">Tıklayınca: Ana sayfayı aç</option>
+          </select>
+          <button class="primary small" id="sendPushBtn" type="button">🔔 Tek seferlik bildirim gönder</button>
+          <p id="pushAdminStatus" class="status"></p>
+        </div>
+        <div class="admin-section">
           <button class="primary" id="save">Değişiklikleri kaydet</button>
           <button id="disconnect">Bağlantıyı kes</button>
           <p id="saveStatus" class="status"></p>
@@ -834,7 +1033,63 @@ footer {
   </div>
 </div>
 
-<footer>squad // saygınlık &amp; videolar</footer>
+
+<!-- Chrome Bildirim Modalı -->
+<div id="pushModal" class="pp-modal hidden" role="dialog" aria-modal="true" aria-label="Bildirim Ayarları">
+  <div class="pp-modal-box" style="width:min(420px,100%)">
+    <div class="pp-modal-head">
+      <span class="tag" style="margin:0">CHROME BİLDİRİMLERİ</span>
+      <button type="button" id="pushModalClose" class="small">✕ Kapat</button>
+    </div>
+    <div class="admin-modal-body">
+      <p style="margin-top:0;font-size:0.88rem">Yeni anket açıldığında veya yönetici duyuru yolladığında tarayıcına <strong>tek seferlik</strong> bildirim gelir.</p>
+      <p id="pushModalState" class="muted" style="font-size:0.82rem">Durum kontrol ediliyor...</p>
+      <div style="display:flex;gap:0.5rem;flex-wrap:wrap;margin-top:0.85rem">
+        <button class="primary small" id="pushEnableBtn" type="button">🔔 Bildirimleri aç</button>
+        <button class="small hidden" id="pushDisableBtn" type="button" style="color:#ff8d8d">Bildirimleri kapat</button>
+      </div>
+      <p id="pushModalStatus" class="status"></p>
+      <p class="muted" style="font-size:0.74rem;margin:0.85rem 0 0">iPhone kullanıyorsan bildirim için Safari'de Paylaş → <strong>Ana Ekrana Ekle</strong> yapıp oradan açman gerekir.</p>
+    </div>
+  </div>
+</div>
+
+<!-- Fotoğraf Büyütme Lightbox -->
+<div id="mediaLightbox" class="pp-modal hidden" role="dialog" aria-modal="true" aria-label="Fotoğraf Önizleme">
+  <div class="pp-modal-box" style="width:min(900px,100%)">
+    <div class="pp-modal-head">
+      <strong id="mediaLightboxTitle"></strong>
+      <div style="display:flex;gap:0.45rem;align-items:center">
+        <a id="mediaLightboxDownload" class="btn small" href="#" style="text-decoration:none">↓ İndir</a>
+        <button type="button" id="mediaLightboxClose" class="small">✕ Kapat</button>
+      </div>
+    </div>
+    <div id="mediaLightboxBody" class="pp-modal-body" style="max-height:76vh"></div>
+    <p id="mediaLightboxDesc" class="muted" style="margin:0;padding:0.75rem 1rem;border-top:1px solid var(--border);white-space:pre-wrap" hidden></p>
+  </div>
+</div>
+
+<!-- Klasöre Taşı Modalı -->
+<div id="moveMediaModal" class="pp-modal hidden" role="dialog" aria-modal="true" aria-label="Klasöre Taşı">
+  <div class="pp-modal-box" style="width:min(420px,100%)">
+    <div class="pp-modal-head">
+      <span class="tag" style="margin:0">KLASÖRE TAŞI</span>
+      <button type="button" id="moveMediaClose" class="small">✕ Kapat</button>
+    </div>
+    <div class="admin-modal-body">
+      <p style="margin-top:0;font-size:0.86rem">Taşınacak öğe: <strong id="moveMediaName"></strong></p>
+      <label class="muted" style="font-size:0.78rem;display:block;margin-bottom:0.35rem">Hedef klasör</label>
+      <select class="field" id="moveMediaSelect"></select>
+      <div class="form-actions">
+        <button type="button" class="primary small" id="moveMediaConfirm">Taşı</button>
+        <button type="button" class="small" id="moveMediaCancel">İptal</button>
+      </div>
+      <p id="moveMediaStatus" class="status"></p>
+    </div>
+  </div>
+</div>
+
+<footer>squad // saygınlık, anket &amp; medya</footer>
 
 <script>
 const WORKER_BASE = "https://squad-admin.ayazinlikocer.workers.dev";
@@ -842,6 +1097,7 @@ const API_URL = WORKER_BASE + "/api/scoreboard";
 const AVATAR_API = WORKER_BASE + "/api/avatar";
 const MEMBER_AUTH_API = WORKER_BASE + "/api/member-auth";
 const POLLS_API = WORKER_BASE + "/api/polls";
+const PUSH_API = WORKER_BASE + "/api/push";
 const MAX_AVATAR_BYTES = 10 * 1024 * 1024;
 const $ = id => document.getElementById(id);
 const TOKEN_KEY = "squad_score_admin_password";
@@ -901,7 +1157,7 @@ function closePpModal() {
 }
 $("ppModalClose").onclick = closePpModal;
 $("ppModal").onclick = e => { if (e.target === $("ppModal")) closePpModal(); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") { closePpModal(); closeAdminModal(); closeMemberModal(); } });
+document.addEventListener("keydown", e => { if (e.key === "Escape") { closePpModal(); closeAdminModal(); closeMemberModal(); closePushModal(); } });
 
 async function loadData() {
   try {
@@ -1163,6 +1419,7 @@ function showEditor(password) {
   $("pollAddToggle").classList.remove("hidden");
   render();
   loadMemberPins();
+  loadPushAdminInfo();
   renderPolls();
   setStatus("saveStatus", "Şifre kaydetme sırasında doğrulanacak.");
 }
@@ -1511,8 +1768,67 @@ function updateSelectedVotersCount() {
   if ($("pollVotersCount")) $("pollVotersCount").textContent = `${count} kişi seçildi`;
 }
 
+function togglePollKindFields() {
+  const isGeneral = ($("pollKind")?.value || "score") === "general";
+  if ($("pollScoreFields")) $("pollScoreFields").hidden = isGeneral;
+  if ($("pollGeneralFields")) $("pollGeneralFields").hidden = !isGeneral;
+}
+
+function addPollOptionRow(value = "") {
+  const host = $("pollOptionsList");
+  if (!host) return;
+  if (host.children.length >= 8) return;
+  const row = document.createElement("div");
+  row.className = "poll-opt-row";
+  const inp = document.createElement("input");
+  inp.className = "field";
+  inp.maxLength = 100;
+  inp.placeholder = `Seçenek ${host.children.length + 1}`;
+  inp.value = value;
+  const rm = document.createElement("button");
+  rm.type = "button";
+  rm.className = "small";
+  rm.style.color = "#ff8d8d";
+  rm.textContent = "✕";
+  rm.title = "Seçeneği kaldır";
+  rm.onclick = () => {
+    if (host.children.length <= 2) return;
+    row.remove();
+    [...host.querySelectorAll("input")].forEach((el, idx) => { el.placeholder = `Seçenek ${idx + 1}`; });
+  };
+  row.append(inp, rm);
+  host.append(row);
+}
+
+function resetGeneralPollOptions() {
+  const host = $("pollOptionsList");
+  if (!host) return;
+  host.replaceChildren();
+  addPollOptionRow("");
+  addPollOptionRow("");
+}
+
+$("pollKind")?.addEventListener("change", togglePollKindFields);
+$("addPollOptionBtn")?.addEventListener("click", () => addPollOptionRow(""));
+$("pollSelectAllVoters")?.addEventListener("click", () => {
+  $("pollVotersList")?.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.checked = true;
+    cb.closest(".voter-pill").classList.add("selected");
+  });
+  updateSelectedVotersCount();
+});
+$("pollClearVoters")?.addEventListener("click", () => {
+  $("pollVotersList")?.querySelectorAll("input[type=checkbox]").forEach(cb => {
+    cb.checked = false;
+    cb.closest(".voter-pill").classList.remove("selected");
+  });
+  updateSelectedVotersCount();
+});
+resetGeneralPollOptions();
+
 $("pollAddToggle").onclick = () => {
   syncMemberAndPollSelects();
+  togglePollKindFields();
   $("pollForm").hidden = !$("pollForm").hidden;
   setStatus("pollFormStatus", "");
 };
@@ -1526,24 +1842,52 @@ $("pollForm").onsubmit = async e => {
   const password = localStorage.getItem(TOKEN_KEY) || "";
   if (!password) { setStatus("pollFormStatus", "Önce yönetici girişi yap.", "err"); return; }
 
-  const targetMemberId = $("pollTargetMember").value;
-  const categoryId = $("pollCategory").value;
-  const sign = Number($("pollSign").value) < 0 ? -1 : 1;
-  const amount = Math.abs(parseInt($("pollAmount").value, 10) || 1);
-  const delta = sign * amount;
-  const reason = $("pollReason").value.trim();
-  const allowedVoters = [...$("pollVotersList").querySelectorAll("input:checked")].map(i => i.value);
+  const kind = ($("pollKind")?.value || "score") === "general" ? "general" : "score";
+  const notify = !!$("pollNotify")?.checked;
+  let payload;
 
-  if (!allowedVoters.length) {
-    setStatus("pollFormStatus", "Oy kullanabilecek en az 1 üye seçmelisin.", "err");
-    return;
-  }
+  if (kind === "general") {
+    const title = $("pollQuestion").value.trim();
+    const description = $("pollGeneralDesc").value.trim();
+    const options = [...$("pollOptionsList").querySelectorAll("input")]
+      .map(i => i.value.trim())
+      .filter(Boolean);
+    if (!title) { setStatus("pollFormStatus", "Anket sorusunu yaz.", "err"); return; }
+    if (options.length < 2) { setStatus("pollFormStatus", "En az 2 seçenek girmelisin.", "err"); return; }
+    payload = { kind: "general", title, description, options, notify };
+  } else {
+    const targetMemberId = $("pollTargetMember").value;
+    const categoryId = $("pollCategory").value;
+    const sign = Number($("pollSign").value) < 0 ? -1 : 1;
+    const amount = Math.abs(parseInt($("pollAmount").value, 10) || 1);
+    const delta = sign * amount;
+    const reason = $("pollReason").value.trim();
+    const allowedVoters = [...$("pollVotersList").querySelectorAll("input:checked")].map(i => i.value);
 
-  const m = data.members.find(x => x.id === targetMemberId);
-  const c = data.categories.find(x => x.id === categoryId);
-  if (!m || !c) {
-    setStatus("pollFormStatus", "Üye ve kategori seçimi geçersiz.", "err");
-    return;
+    if (!allowedVoters.length) {
+      setStatus("pollFormStatus", "Oy kullanabilecek en az 1 üye seçmelisin.", "err");
+      return;
+    }
+
+    const m = data.members.find(x => x.id === targetMemberId);
+    const c = data.categories.find(x => x.id === categoryId);
+    if (!m || !c) {
+      setStatus("pollFormStatus", "Üye ve kategori seçimi geçersiz.", "err");
+      return;
+    }
+    payload = {
+      kind: "score",
+      targetMemberId: m.id,
+      targetMemberName: m.name,
+      categoryId: c.id,
+      categoryName: c.name,
+      categoryType: catSign(c) < 0 ? "negative" : "positive",
+      categoryWeight: catWeight(c),
+      delta,
+      reason,
+      allowedVoters,
+      notify
+    };
   }
 
   setStatus("pollFormStatus", "Anket oluşturuluyor...");
@@ -1551,22 +1895,16 @@ $("pollForm").onsubmit = async e => {
     const r = await fetch(POLLS_API, {
       method: "POST",
       headers: { "Content-Type": "application/json", "X-Admin-Password": password },
-      body: JSON.stringify({
-        targetMemberId: m.id,
-        targetMemberName: m.name,
-        categoryId: c.id,
-        categoryName: c.name,
-        categoryType: catSign(c) < 0 ? "negative" : "positive",
-        categoryWeight: catWeight(c),
-        delta,
-        reason,
-        allowedVoters
-      })
+      body: JSON.stringify(payload)
     });
     const res = await r.json().catch(() => ({}));
     if (!r.ok) throw Error(res.error || "Anket oluşturulamadı.");
+
     $("pollReason").value = "";
     $("pollAmount").value = "1";
+    $("pollQuestion").value = "";
+    $("pollGeneralDesc").value = "";
+    resetGeneralPollOptions();
     $("pollVotersList").querySelectorAll("input:checked").forEach(cb => {
       cb.checked = false;
       cb.closest(".voter-pill").classList.remove("selected");
@@ -1575,7 +1913,14 @@ $("pollForm").onsubmit = async e => {
     $("pollForm").hidden = true;
     setStatus("pollFormStatus", "");
     await loadPolls();
-    setStatus("pollsStatus", "Anket başlatıldı ✓", "ok");
+
+    let msg = "Anket başlatıldı ✓";
+    if (res.push) {
+      if (!res.push.configured) msg += " (Bildirim anahtarları henüz ayarlanmamış.)";
+      else if (res.push.total === 0) msg += " (Henüz bildirim abonesi yok.)";
+      else msg += ` (${res.push.sent}/${res.push.total} cihaza bildirim gitti.)`;
+    }
+    setStatus("pollsStatus", msg, "ok");
   } catch (err) {
     setStatus("pollFormStatus", err.message, "err");
   }
@@ -1621,6 +1966,61 @@ function renderPolls() {
 
   host.innerHTML = sorted.map(p => {
     const votes = p.votes || {};
+    const statusText = p.status === "open" ? "AÇIK" : (p.status === "applied" ? "UYGULANDI" : "KAPATILDI");
+
+    if (p.kind === "general") {
+      const options = Array.isArray(p.options) ? p.options : [];
+      const voteEntries = Object.entries(votes).filter(([mid]) => !ADMIN_MEMBER_IDS.has(mid));
+      const totalVotes = voteEntries.length;
+      const canVote = p.status === "open" && !!auth;
+      const myVote = canVote ? votes[auth.memberId] : null;
+
+      const optionsHtml = options.map(opt => {
+        const votersForOpt = voteEntries.filter(([, chosen]) => chosen === opt.id).map(([mid]) => mid);
+        const cnt = votersForOpt.length;
+        const pct = totalVotes > 0 ? Math.round((cnt / totalVotes) * 100) : 0;
+        const isMine = myVote === opt.id;
+        const voterChips = votersForOpt.length
+          ? `<div class="general-opt-voters">${votersForOpt.map(mid => `<span class="mini-voter">${esc(memberNameById(mid))}</span>`).join("")}</div>`
+          : "";
+        return `<div class="general-opt${canVote ? " can-vote" : ""}${isMine ? " my-choice" : ""}"${canVote ? ` data-vote-general="${esc(p.id)}" data-vote-opt="${esc(opt.id)}" role="button" tabindex="0"` : ""}>
+          <div class="general-opt-bar" style="width:${pct}%"></div>
+          <div class="general-opt-content">
+            <span class="general-opt-label">${isMine ? "✓ " : ""}${esc(opt.label)}</span>
+            <span class="general-opt-stats">${cnt} oy · %${pct}</span>
+          </div>
+          ${voterChips}
+        </div>`;
+      }).join("");
+
+      let adminBtns = "";
+      if (p.status === "open" && !auth && !isAdmin) {
+        adminBtns += `<span class="muted" style="font-size:0.78rem">Oy vermek için sağ üstten Üye Girişi yap.</span>`;
+      }
+      if (isAdmin) {
+        if (p.status === "open") {
+          adminBtns += `<button type="button" class="small" data-close-poll="${esc(p.id)}">✕ Kapat</button>`;
+        }
+        adminBtns += `<button type="button" class="small" style="color:#ff8d8d" data-del-poll="${esc(p.id)}">Sil</button>`;
+      }
+
+      return `<article class="poll-card is-${esc(p.status)}">
+        <div class="poll-head">
+          <div style="display:flex;align-items:center;gap:0.4rem">
+            <span class="poll-badge ${esc(p.status)}">${statusText}</span>
+            <span class="poll-kind-chip">NORMAL</span>
+          </div>
+          <span class="video-date">${esc(formatPollDate(p.created))}</span>
+        </div>
+        <div class="poll-title">${esc(p.title)}</div>
+        ${p.description ? `<p class="poll-reason">${esc(p.description)}</p>` : ""}
+        <div class="general-options">${optionsHtml}</div>
+        <div class="poll-summary">${totalVotes} oy kullanıldı · Tüm üyeler oy kullanabilir</div>
+        ${adminBtns ? `<div class="poll-actions">${adminBtns}</div>` : ""}
+      </article>`;
+    }
+
+    // Puanlama anketi (mevcut yapı)
     const allowed = Array.isArray(p.allowedVoters) ? p.allowedVoters : [];
     let yesCount = 0, noCount = 0, pendingCount = 0;
 
@@ -1641,7 +2041,6 @@ function renderPolls() {
     const deltaLabel = `${p.delta > 0 ? "+" : ""}${p.delta} adet`;
     const effectLabel = `${pointEffect > 0 ? "+" : ""}${fmtNum(pointEffect)} puan`;
 
-    const statusText = p.status === "open" ? "AÇIK" : (p.status === "applied" ? "UYGULANDI" : "KAPATILDI");
     const canVote = p.status === "open" && auth && allowed.includes(auth.memberId);
     const myVote = canVote ? votes[auth.memberId] : null;
 
@@ -1663,7 +2062,10 @@ function renderPolls() {
 
     return `<article class="poll-card is-${esc(p.status)}">
       <div class="poll-head">
-        <span class="poll-badge ${esc(p.status)}">${statusText}</span>
+        <div style="display:flex;align-items:center;gap:0.4rem">
+          <span class="poll-badge ${esc(p.status)}">${statusText}</span>
+          <span class="poll-kind-chip">PUANLAMA</span>
+        </div>
         <span class="video-date">${esc(formatPollDate(p.created))}</span>
       </div>
       <div class="poll-title">
@@ -1677,6 +2079,33 @@ function renderPolls() {
     </article>`;
   }).join("");
 
+  // Normal anket oylama
+  host.querySelectorAll("[data-vote-general]").forEach(el => {
+    const submitVote = async () => {
+      const authNow = getMemberAuth();
+      if (!authNow) return;
+      try {
+        const r = await fetch(`${POLLS_API}/${el.dataset.voteGeneral}/vote`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "X-Member-Id": authNow.memberId,
+            "X-Member-Pin": authNow.pin
+          },
+          body: JSON.stringify({ optionId: el.dataset.voteOpt })
+        });
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok) throw Error(res.error || "Oy verilemedi.");
+        await loadPolls();
+      } catch (e) {
+        alert(e.message);
+      }
+    };
+    el.onclick = submitVote;
+    el.onkeydown = e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); submitVote(); } };
+  });
+
+  // Puanlama anketi oylama
   host.querySelectorAll("[data-vote-poll]").forEach(b => b.onclick = async () => {
     const authNow = getMemberAuth();
     if (!authNow) return;
@@ -1722,7 +2151,7 @@ function renderPolls() {
   });
 
   host.querySelectorAll("[data-close-poll]").forEach(b => b.onclick = async () => {
-    if (!confirm("Puan eklemeden anket kapatılsın mı?")) return;
+    if (!confirm("Anket kapatılsın mı?")) return;
     const password = localStorage.getItem(TOKEN_KEY) || "";
     try {
       const r = await fetch(`${POLLS_API}/${b.dataset.closePoll}/close`, {
@@ -1764,14 +2193,199 @@ async function loadPolls() {
 }
 window.loadPolls = loadPolls;
 
+/* === CHROME BİLDİRİMLERİ (WEB PUSH) === */
+function urlB64ToUint8(b64u) {
+  const pad = "=".repeat((4 - (b64u.length % 4)) % 4);
+  const bin = atob((b64u + pad).replace(/-/g, "+").replace(/_/g, "/"));
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function getPushRegistration() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return null;
+  try {
+    return await navigator.serviceWorker.register("./sw.js");
+  } catch {
+    return null;
+  }
+}
+
+async function refreshPushUI() {
+  const trigger = $("pushTrigger");
+  const stateEl = $("pushModalState");
+  const enableBtn = $("pushEnableBtn");
+  const disableBtn = $("pushDisableBtn");
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    if (stateEl) stateEl.textContent = "Bu tarayıcı web bildirimlerini desteklemiyor.";
+    enableBtn?.classList.add("hidden");
+    disableBtn?.classList.add("hidden");
+    return;
+  }
+
+  let cfg = { configured: false, publicKey: "" };
+  try {
+    const r = await fetch(PUSH_API + "/config", { cache: "no-store" });
+    if (r.ok) cfg = await r.json();
+  } catch {}
+
+  const reg = await getPushRegistration();
+  const sub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+
+  if (sub && Notification.permission === "granted") {
+    trigger?.classList.add("push-active-btn");
+    if (stateEl) stateEl.textContent = "Durum: Bildirimler açık ✓";
+    enableBtn?.classList.add("hidden");
+    disableBtn?.classList.remove("hidden");
+  } else {
+    trigger?.classList.remove("push-active-btn");
+    if (!cfg.configured) {
+      if (stateEl) stateEl.textContent = "Bildirim anahtarları (VAPID) henüz Cloudflare Worker ayarlarına eklenmedi.";
+    } else if (Notification.permission === "denied") {
+      if (stateEl) stateEl.textContent = "Tarayıcıda bildirim izni engellenmiş. Adres çubuğundaki kilit ikonundan izin ver.";
+    } else {
+      if (stateEl) stateEl.textContent = "Durum: Bildirimler kapalı.";
+    }
+    enableBtn?.classList.remove("hidden");
+    disableBtn?.classList.add("hidden");
+  }
+}
+
+function openPushModal() {
+  $("pushModal").classList.remove("hidden");
+  setStatus("pushModalStatus", "");
+  refreshPushUI();
+}
+function closePushModal() {
+  $("pushModal")?.classList.add("hidden");
+}
+$("pushTrigger")?.addEventListener("click", () => {
+  if ($("pushModal").classList.contains("hidden")) openPushModal();
+  else closePushModal();
+});
+$("pushModalClose")?.addEventListener("click", closePushModal);
+$("pushModal")?.addEventListener("click", e => { if (e.target === $("pushModal")) closePushModal(); });
+
+$("pushEnableBtn")?.addEventListener("click", async () => {
+  setStatus("pushModalStatus", "İzin isteniyor...");
+  try {
+    const cfgRes = await fetch(PUSH_API + "/config", { cache: "no-store" });
+    const cfg = await cfgRes.json().catch(() => ({}));
+    if (!cfg.configured || !cfg.publicKey) {
+      throw Error("Worker ayarlarında VAPID anahtarları henüz tanımlı değil.");
+    }
+    const perm = await Notification.requestPermission();
+    if (perm !== "granted") throw Error("Bildirim izni verilmedi.");
+
+    const reg = await getPushRegistration();
+    if (!reg) throw Error("Service Worker başlatılamadı.");
+    await navigator.serviceWorker.ready;
+
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: urlB64ToUint8(cfg.publicKey)
+      });
+    }
+    const auth = getMemberAuth();
+    const r = await fetch(PUSH_API + "/subscribe", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        subscription: sub.toJSON(),
+        memberId: auth ? auth.memberId : ""
+      })
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Abonelik kaydedilemedi.");
+    setStatus("pushModalStatus", "Bildirimler açıldı ✓", "ok");
+    await refreshPushUI();
+    if (isAdmin) loadPushAdminInfo();
+  } catch (e) {
+    setStatus("pushModalStatus", e.message, "err");
+  }
+});
+
+$("pushDisableBtn")?.addEventListener("click", async () => {
+  setStatus("pushModalStatus", "Kapatılıyor...");
+  try {
+    const reg = await getPushRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription() : null;
+    if (sub) {
+      await fetch(PUSH_API + "/unsubscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: sub.endpoint })
+      }).catch(() => {});
+      await sub.unsubscribe();
+    }
+    setStatus("pushModalStatus", "Bildirimler kapatıldı.", "ok");
+    await refreshPushUI();
+    if (isAdmin) loadPushAdminInfo();
+  } catch (e) {
+    setStatus("pushModalStatus", e.message, "err");
+  }
+});
+
+async function loadPushAdminInfo() {
+  if (!isAdmin) return;
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  if (!password) return;
+  const el = $("pushAdminCount");
+  if (!el) return;
+  try {
+    const r = await fetch(PUSH_API + "/count", { headers: { "X-Admin-Password": password } });
+    if (!r.ok) { el.textContent = "Bildirim bilgisi alınamadı."; return; }
+    const res = await r.json();
+    if (!res.configured) {
+      el.textContent = "VAPID anahtarları henüz Worker'da ayarlı değil. Kayıtlı cihaz: " + (res.count || 0);
+    } else {
+      el.textContent = `Aktif bildirim abonesi: ${res.count || 0} cihaz`;
+    }
+  } catch {
+    el.textContent = "Bildirim bilgisi alınamadı.";
+  }
+}
+
+$("sendPushBtn")?.addEventListener("click", async () => {
+  const password = localStorage.getItem(TOKEN_KEY) || "";
+  if (!password) return;
+  const title = $("pushTitle").value.trim() || "squad";
+  const body = $("pushBody").value.trim();
+  const url = $("pushUrl").value || "./";
+  if (!body) { setStatus("pushAdminStatus", "Bildirim mesajı yaz.", "err"); return; }
+  setStatus("pushAdminStatus", "Gönderiliyor...");
+  try {
+    const r = await fetch(PUSH_API + "/send", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-Admin-Password": password },
+      body: JSON.stringify({ title, body, url })
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "Bildirim gönderilemedi.");
+    $("pushBody").value = "";
+    const msg = res.total === 0
+      ? "Kayıtlı bildirim abonesi yok."
+      : `Gönderildi ✓ (${res.sent}/${res.total} cihaza ulaştı${res.removed ? `, ${res.removed} eski abonelik temizlendi` : ""})`;
+    setStatus("pushAdminStatus", msg, res.sent > 0 ? "ok" : "");
+    loadPushAdminInfo();
+  } catch (e) {
+    setStatus("pushAdminStatus", e.message, "err");
+  }
+});
+
+
 (async () => {
   await loadData();
   const password = localStorage.getItem(TOKEN_KEY);
   if (password) showEditor(password);
   updateMemberUI();
   await loadPolls();
+  refreshPushUI();
 })();
 </script>
-<script src="assets/edits.js?v=5"></script>
+<script src="assets/edits.js?v=6"></script>
 </body>
 </html>
