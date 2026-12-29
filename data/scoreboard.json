@@ -18,11 +18,6 @@
       "id": "a36b4560-0e72-4063-842d-d6261f784fa1",
       "name": "Mecburi",
       "type": "positive"
-    },
-    {
-      "id": "750c39a7-91f1-45fb-b70e-99b6c2e19de9",
-      "name": "Dozaj kaçırma",
-      "type": "negative"
     }
   ],
   "members": [
@@ -42,8 +37,7 @@
       "name": "Mete",
       "scores": {
         "bd6f4d33-fa34-4a0a-91e9-2a9554bfdbed": 1,
-        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 7,
-        "750c39a7-91f1-45fb-b70e-99b6c2e19de9": 1
+        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 7
       },
       "avatar": {
         "type": "video",
@@ -83,8 +77,7 @@
       "id": "a095f07f-ab50-4fa0-b1ca-2d8b5e92017a",
       "name": "SoulMortal",
       "scores": {
-        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 8,
-        "750c39a7-91f1-45fb-b70e-99b6c2e19de9": 1
+        "feac51b3-b785-4d3a-8ee6-569927dca8cc": 8
       }
     },
     {
