@@ -64,20 +64,25 @@
   }
 
   function switchTab(tab, pushHash = true) {
+    const isHome = tab === "home";
+    const isPolls = tab === "polls";
     const isEdits = tab === "edits";
-    $("homeView").hidden = isEdits;
+    $("homeView").hidden = !isHome;
+    if ($("pollsView")) $("pollsView").hidden = !isPolls;
     $("editsView").hidden = !isEdits;
-    $("navHome").setAttribute("aria-selected", String(!isEdits));
+    $("navHome").setAttribute("aria-selected", String(isHome));
+    if ($("navPolls")) $("navPolls").setAttribute("aria-selected", String(isPolls));
     $("navEdits").setAttribute("aria-selected", String(isEdits));
     if (!isEdits) pauseAllVideos();
     if (pushHash) {
-      const nextHash = isEdits ? "#videolar" : "";
+      const nextHash = isEdits ? "#videolar" : (isPolls ? "#anketler" : "");
       if (location.hash !== nextHash) {
         history.pushState(null, "", nextHash || (location.pathname + location.search));
       }
     }
     if (!targetVideoId) window.scrollTo({ top: 0, behavior: "smooth" });
     if (isEdits) load();
+    if (isPolls && typeof window.loadPolls === "function") window.loadPolls();
   }
 
   function syncFromHash() {
@@ -86,6 +91,9 @@
       const m = h.match(/[?&]v=([0-9a-f-]{36})/i);
       targetVideoId = m ? m[1] : null;
       switchTab("edits", false);
+    } else if (h.startsWith("#anketler")) {
+      targetVideoId = null;
+      switchTab("polls", false);
     } else {
       targetVideoId = null;
       switchTab("home", false);
@@ -93,6 +101,7 @@
   }
 
   $("navHome").onclick = () => { targetVideoId = null; switchTab("home", true); };
+  if ($("navPolls")) $("navPolls").onclick = () => { targetVideoId = null; switchTab("polls", true); };
   $("navEdits").onclick = () => { targetVideoId = null; switchTab("edits", true); };
   window.addEventListener("hashchange", syncFromHash);
   window.addEventListener("popstate", syncFromHash);
