@@ -27,18 +27,33 @@
 <header class="navbar">
   <div class="navbar-inner">
     <div class="brand">squad<span>_</span></div>
-    <nav class="site-nav" aria-label="Site bölümleri">
+    <nav class="site-nav hidden" id="siteNav" aria-label="Site bölümleri">
       <button id="navHome" aria-selected="true">Ana sayfa</button>
       <button id="navPolls" aria-selected="false">Anketler <span id="pollsBadge" class="nav-badge hidden">0</span></button>
       <button id="navEdits" aria-selected="false">Medya <span id="pendingBadge" class="nav-badge hidden">0</span></button>
     </nav>
     <div class="nav-actions">
-      <button id="pushTrigger" class="small" title="Chrome bildirimleri" aria-label="Bildirim ayarları">🔔</button>
+      <button id="pushTrigger" class="small hidden" title="Chrome bildirimleri" aria-label="Bildirim ayarları">🔔</button>
       <button id="memberTrigger" class="small" title="Üye girişi">👤 Üye</button>
       <button id="adminTrigger" class="small" title="Yönetici paneli">⚙ Yönetici</button>
     </div>
   </div>
 </header>
+
+<section id="authGateWall" class="wrap" style="max-width:460px;margin-top:3.5rem">
+  <div class="panel" style="padding:1.6rem">
+    <span class="tag">ÖZEL ALAN</span>
+    <h1 style="margin:0 0 0.4rem;font-size:1.35rem">squad</h1>
+    <p class="sub" style="margin-bottom:1.15rem">Bu site sadece grup üyelerine açık. Devam etmek için Üye veya Yönetici girişi yap.</p>
+    <div style="display:flex;gap:0.55rem;flex-wrap:wrap">
+      <button type="button" class="primary" id="gateMemberBtn" style="flex:1">👤 Üye Girişi</button>
+      <button type="button" id="gateAdminBtn" style="flex:1">⚙ Yönetici Girişi</button>
+    </div>
+    <p id="gateStatus" class="status" style="margin-top:0.8rem"></p>
+  </div>
+</section>
+
+<div id="appShell" class="hidden">
 
 <main id="homeView">
   <div class="wrap">
@@ -375,6 +390,7 @@
     <div id="adminModalFoot" class="admin-modal-foot hidden">
       <div class="admin-foot-actions">
         <button class="primary small" id="save">Değişiklikleri kaydet</button>
+        <button class="small" id="backupScoreboardBtn" type="button">⬇ Yedek Al (.json)</button>
         <button class="small" id="disconnect">Bağlantıyı kes</button>
       </div>
       <p id="saveStatus" class="status" style="margin-top:0.4rem"></p>
@@ -533,10 +549,11 @@
 </div>
 
 <footer>squad // saygınlık, anket &amp; medya · <button type="button" id="changelogTrigger" class="footer-link">✨ Yenilikler</button></footer>
+</div>
 
-<script src="assets/core.js?v=5"></script>
-<script src="assets/polls-logs.js?v=3"></script>
-<script src="assets/social.js?v=6"></script>
-<script src="assets/edits.js?v=7"></script>
+<script src="assets/core.js?v=6"></script>
+<script src="assets/polls-logs.js?v=4"></script>
+<script src="assets/social.js?v=7"></script>
+<script src="assets/edits.js?v=8"></script>
 </body>
 </html>
