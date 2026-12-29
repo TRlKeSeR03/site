@@ -192,15 +192,26 @@ button:active { transform: scale(0.98); }
   margin-top: 0.65rem;
   transition: border-color 0.18s ease, background 0.18s ease;
 }
-.member.has-banner {
-  background-color: var(--surface);
-  background-image: linear-gradient(90deg, rgba(11, 13, 18, 0.92) 0%, rgba(11, 13, 18, 0.80) 46%, rgba(11, 13, 18, 0.56) 100%), var(--member-banner);
-  background-size: cover;
-  background-position: center;
+/* Arka plan tüm kartı kaplar; kapalı ve açık halde konum + yakınlaştırma ayrı */
+.member.has-banner, .member.has-banner[open] { background: var(--surface); isolation: isolate; }
+.member.has-banner::before, .member.has-banner::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; }
+.member.has-banner::before {
+  background: var(--member-banner) var(--cpos, center) / cover no-repeat;
+  transform: scale(var(--czoom, 1));
+  transform-origin: var(--cpos, center);
 }
-.member.has-banner[open] {
-  background-image: linear-gradient(180deg, rgba(11, 13, 18, 0.82) 0%, rgba(11, 13, 18, 0.93) 34%, rgba(11, 13, 18, 0.96) 100%), var(--member-banner);
+.member.has-banner::after { background: linear-gradient(90deg, rgba(11,13,18,0.84) 0%, rgba(11,13,18,0.66) 46%, rgba(11,13,18,0.4) 100%); }
+.member.has-banner[open]::before {
+  background-position: var(--opos, center);
+  transform: scale(var(--ozoom, 1));
+  transform-origin: var(--opos, center);
 }
+.member.has-banner[open]::after { background: linear-gradient(180deg, rgba(11,13,18,0.66) 0%, rgba(11,13,18,0.8) 34%, rgba(11,13,18,0.86) 100%); }
+.adjust-tabs { display: flex; gap: 0.5rem; }
+.adjust-preview { margin: 0.5rem 0 0.8rem; max-height: 45vh; overflow: hidden; touch-action: none; cursor: grab; user-select: none; }
+.adjust-preview * { pointer-events: none; }
+.adjust-row { display: block; font-size: 0.8rem; margin-bottom: 0.6rem; }
+.adjust-row input { display: block; width: 100%; }
 .member:hover { border-color: var(--border-hover); }
 .member[open] { border-color: rgba(255, 176, 46, 0.35); background: var(--surface-2); }
 .member-head {
@@ -1224,4 +1235,18 @@ footer {
 @keyframes admin-spark {
   0%, 100% { opacity: 0.15; }
   50% { opacity: 1; }
+}
+
+/* Telefonda etiket ismin hemen altında, resmin yanında dursun */
+@media (max-width: 600px) {
+  .member-summary:has(.member-tag-badge) {
+    display: grid;
+    grid-template-columns: auto auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    row-gap: 0.15rem;
+  }
+  .member-summary:has(.member-tag-badge) > .member-chevron,
+  .member-summary:has(.member-tag-badge) > .avatar { grid-row: 1 / 3; align-self: center; }
+  .member-summary:has(.member-tag-badge) > .member-name { grid-column: 3; grid-row: 1; align-self: end; }
+  .member-summary:has(.member-tag-badge) > .member-tag-badge { grid-column: 3; grid-row: 2; justify-self: start; align-self: start; }
 }
