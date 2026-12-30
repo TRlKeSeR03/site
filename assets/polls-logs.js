@@ -183,7 +183,8 @@ $("pollForm").onsubmit = async e => {
       .filter(Boolean);
     if (!title) { setStatus("pollFormStatus", "Anket sorusunu yaz.", "err"); return; }
     if (options.length < 2) { setStatus("pollFormStatus", "En az 2 seçenek girmelisin.", "err"); return; }
-    payload = { kind: "general", title, description, options, durationHours, notify };
+    const allowMultiple = !!$("pollAllowMultiple")?.checked;
+    payload = { kind: "general", title, description, options, allowMultiple, durationHours, notify };
   } else {
     const targetMemberId = $("pollTargetMember").value;
     const categoryId = $("pollCategory").value;
@@ -235,6 +236,7 @@ $("pollForm").onsubmit = async e => {
     $("pollQuestion").value = "";
     $("pollGeneralDesc").value = "";
     if ($("pollDuration")) $("pollDuration").value = "0";
+    if ($("pollAllowMultiple")) $("pollAllowMultiple").checked = false;
     resetGeneralPollOptions();
     $("pollVotersList").querySelectorAll("input:checked").forEach(cb => {
       cb.checked = false;
@@ -357,23 +359,26 @@ function renderPolls() {
 
     if (p.kind === "general") {
       const options = Array.isArray(p.options) ? p.options : [];
-      const voteEntries = Object.entries(votes).filter(([mid]) => !ADMIN_MEMBER_IDS.has(mid));
-      const totalVotes = voteEntries.length;
+      const isMulti = !!p.allowMultiple;
+      const asChoices = val => Array.isArray(val) ? val : (val ? [val] : []);
+      const voteEntries = Object.entries(votes).filter(([mid, val]) => !ADMIN_MEMBER_IDS.has(mid) && asChoices(val).length > 0);
+      const totalVoters = voteEntries.length;
       const canVote = p.status === "open" && !isExpired && !!auth;
-      const myVote = (auth && votes[auth.memberId]) ? votes[auth.memberId] : null;
+      const myChoices = (auth && votes[auth.memberId]) ? asChoices(votes[auth.memberId]) : [];
 
       const optionsHtml = options.map(opt => {
-        const votersForOpt = voteEntries.filter(([, chosen]) => chosen === opt.id).map(([mid]) => mid);
+        const votersForOpt = voteEntries.filter(([, chosen]) => asChoices(chosen).includes(opt.id)).map(([mid]) => mid);
         const cnt = votersForOpt.length;
-        const pct = totalVotes > 0 ? Math.round((cnt / totalVotes) * 100) : 0;
-        const isMine = myVote === opt.id;
+        const pct = totalVoters > 0 ? Math.round((cnt / totalVoters) * 100) : 0;
+        const isMine = myChoices.includes(opt.id);
+        const marker = isMulti ? (isMine ? "☑ " : "☐ ") : (isMine ? "✓ " : "");
         const voterChips = votersForOpt.length
           ? `<div class="general-opt-voters">${votersForOpt.map(mid => `<span class="mini-voter">${esc(memberNameById(mid))}</span>`).join("")}</div>`
           : "";
         return `<div class="general-opt${canVote ? " can-vote" : ""}${isMine ? " my-choice" : ""}"${canVote ? ` data-vote-general="${esc(p.id)}" data-vote-opt="${esc(opt.id)}" role="button" tabindex="0"` : ""}>
           <div class="general-opt-bar" style="width:${pct}%"></div>
           <div class="general-opt-content">
-            <span class="general-opt-label">${isMine ? "✓ " : ""}${esc(opt.label)}</span>
+            <span class="general-opt-label">${marker}${esc(opt.label)}</span>
             <span class="general-opt-stats">${cnt} oy · %${pct}</span>
           </div>
           ${voterChips}
@@ -398,6 +403,7 @@ function renderPolls() {
           <div style="display:flex;align-items:center;gap:0.4rem;flex-wrap:wrap">
             <span class="poll-badge ${esc(statusCls)}">${statusText}</span>
             <span class="poll-kind-chip">NORMAL</span>
+            ${isMulti ? '<span class="poll-kind-chip multi">ÇOKLU SEÇİM</span>' : '<span class="poll-kind-chip">TEK SEÇİM</span>'}
             ${timerHtml}
           </div>
           <span class="video-date">${esc(formatPollDate(p.created))}</span>
@@ -405,7 +411,7 @@ function renderPolls() {
         <div class="poll-title">${esc(p.title)}</div>
         ${p.description ? `<p class="poll-reason">${esc(p.description)}</p>` : ""}
         <div class="general-options">${optionsHtml}</div>
-        <div class="poll-summary">${totalVotes} oy kullanıldı · Tüm üyeler oy kullanabilir</div>
+        <div class="poll-summary">${totalVoters} kişi oy kullandı · ${isMulti ? "Birden fazla seçenek işaretlenebilir" : "Tek seçenek seçilebilir"}</div>
         <div class="poll-actions">${actionBtns}</div>
         ${commentsBoxHtml}
       </article>`;
@@ -666,18 +672,41 @@ function renderLogs() {
 
     const pts = Number(l.pointEffect || 0);
     const deltaText = `${l.delta > 0 ? "+" : ""}${l.delta} adet (${pts > 0 ? "+" : ""}${fmtNum(pts)} puan)`;
-    const srcText = l.source === "poll" ? "Anket" : "Manuel";
+    const srcText = l.source === "poll" ? "Anket" : (l.source === "appeal" ? "İtiraz" : "Manuel");
+    const srcCls = l.source === "appeal" ? " is-appeal" : "";
+    const curAuth = getMemberAuth();
+    const existingAppeal = appealsData.find(a => a.logId === l.id);
+    let appealStatusHtml = "";
+    let appealBtnHtml = "";
+    if (existingAppeal) {
+      if (existingAppeal.status === "pending") {
+        appealStatusHtml = `<span class="appeal-pill pending">⏳ İtiraz beklemede</span>`;
+      } else if (existingAppeal.status === "approved") {
+        appealStatusHtml = `<span class="appeal-pill approved">✓ İtiraz onaylandı</span>`;
+      } else {
+        const noteTip = existingAppeal.resolutionNote ? ` title="${esc(existingAppeal.resolutionNote)}"` : "";
+        appealStatusHtml = `<span class="appeal-pill rejected"${noteTip}>✕ İtiraz reddedildi</span>`;
+      }
+    } else if (!isAdmin && curAuth && l.memberId === curAuth.memberId && l.source !== "appeal") {
+      appealBtnHtml = `<button type="button" class="small mini-link-btn appeal-trigger-btn" data-appeal-log="${esc(l.id)}">⚖ İtiraz et</button>`;
+    }
+    const rejectNoteLine = (existingAppeal && existingAppeal.status === "rejected" && existingAppeal.resolutionNote)
+      ? `<div class="log-reason" style="color:#ff8d8d">Red notu: ${esc(existingAppeal.resolutionNote)}</div>`
+      : "";
     return `<div class="log-row">
       <div class="log-main">
         <div class="log-line">
           <strong>${esc(l.memberName)}</strong>
           <span class="muted">→ ${esc(l.categoryName)}</span>
           <span class="log-delta ${pts >= 0 ? "pos" : "neg"}">${esc(deltaText)}</span>
-          <span class="log-source">${srcText}</span>
+          <span class="log-source${srcCls}">${srcText}</span>
+          ${appealStatusHtml}
         </div>
         ${l.reason ? `<div class="log-reason">${esc(l.reason)}</div>` : ""}
+        ${rejectNoteLine}
       </div>
       <div class="log-right">
+        ${appealBtnHtml}
         <span class="video-date">${esc(formatPollDate(l.created))}</span>
         ${isAdmin ? `<button type="button" class="chat-del-btn" data-del-log="${esc(l.id)}" title="Kaydı sil">✕</button>` : ""}
       </div>
@@ -685,6 +714,8 @@ function renderLogs() {
   }).join("");
 
   host.querySelectorAll("[data-open-cl]").forEach(b => b.onclick = () => openChangelogModal(false));
+  host.querySelectorAll("[data-appeal-log]").forEach(b => b.onclick = () => openAppealSubmitModal(b.dataset.appealLog));
+  updateAppealsHeaderUI();
 
   if (moreBtn) {
     if (filtered.length > logLimit) {
@@ -734,9 +765,310 @@ async function loadLogs() {
     if (!r.ok) throw Error("Geçmiş yüklenemedi.");
     const res = await r.json();
     logsData = Array.isArray(res.logs) ? res.logs : [];
+    await loadAppeals(false);
     renderLogs();
     setStatus("logsStatus", "");
   } catch (e) {
     setStatus("logsStatus", e.message, "err");
   }
 }
+/* === PUAN İTİRAZ SİSTEMİ (TWITCH BAN AÇMA TARZI) === */
+const APPEALS_API = WORKER_BASE + "/api/appeals";
+let appealsData = [];
+let appealTargetLogId = null;
+let appealsFilter = "pending";
+
+function appealRequestHeaders() {
+  const h = {};
+  const t = localStorage.getItem(TOKEN_KEY) || "";
+  const m = getMemberAuth();
+  if (isAdmin && t) h["X-Admin-Password"] = t;
+  else if (m) { h["X-Member-Id"] = m.memberId; h["X-Member-Pin"] = m.pin; }
+  else if (t) h["X-Admin-Password"] = t;
+  return h;
+}
+
+function updateAppealsHeaderUI() {
+  const btn = $("appealsOpenBtn");
+  const badge = $("appealsBadge");
+  if (!btn) return;
+  const auth = getMemberAuth();
+  const pendingCount = appealsData.filter(a => a.status === "pending").length;
+  const myAppeals = auth ? appealsData.filter(a => a.memberId === auth.memberId) : [];
+
+  if (isAdmin) {
+    btn.classList.remove("hidden");
+    btn.childNodes[0].textContent = "⚖ İtirazlar ";
+    if (badge) {
+      if (pendingCount > 0) {
+        badge.textContent = String(pendingCount);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+  } else if (auth && myAppeals.length > 0) {
+    const myPending = myAppeals.filter(a => a.status === "pending").length;
+    btn.classList.remove("hidden");
+    btn.childNodes[0].textContent = "⚖ İtirazlarım ";
+    if (badge) {
+      if (myPending > 0) {
+        badge.textContent = String(myPending);
+        badge.classList.remove("hidden");
+      } else {
+        badge.classList.add("hidden");
+      }
+    }
+  } else {
+    btn.classList.add("hidden");
+    badge?.classList.add("hidden");
+  }
+}
+
+async function loadAppeals(shouldRender = true) {
+  try {
+    const h = appealRequestHeaders();
+    if (!h["X-Admin-Password"] && !h["X-Member-Id"]) {
+      appealsData = [];
+      updateAppealsHeaderUI();
+      return;
+    }
+    const r = await fetch(APPEALS_API + "?_=" + Date.now(), { headers: h, cache: "no-store" });
+    if (r.status === 401) { appealsData = []; updateAppealsHeaderUI(); return; }
+    if (!r.ok) return;
+    const res = await r.json().catch(() => ({}));
+    appealsData = Array.isArray(res.appeals) ? res.appeals : [];
+    updateAppealsHeaderUI();
+    if (shouldRender) {
+      renderLogs();
+      if (!$("appealsQueueModal")?.classList.contains("hidden")) renderAppealsQueue();
+    }
+  } catch {}
+}
+
+function openAppealSubmitModal(logId) {
+  const log = logsData.find(x => x.id === logId);
+  if (!log) return;
+  appealTargetLogId = logId;
+  const pts = Number(log.pointEffect || 0);
+  const deltaText = `${log.delta > 0 ? "+" : ""}${log.delta} adet (${pts > 0 ? "+" : ""}${fmtNum(pts)} puan)`;
+  $("appealLogSummary").innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:0.5rem;flex-wrap:wrap">
+      <strong>${esc(log.categoryName)}</strong>
+      <span class="log-delta ${pts >= 0 ? "pos" : "neg"}">${esc(deltaText)}</span>
+    </div>
+    ${log.reason ? `<div class="muted" style="font-size:0.78rem;margin-top:0.35rem">Kayıt sebebi: ${esc(log.reason)}</div>` : ""}
+    <div class="video-date" style="margin-top:0.3rem">${esc(formatPollDate(log.created))}</div>
+  `;
+  $("appealReasonInput").value = "";
+  setStatus("appealSubmitStatus", "");
+  $("appealSubmitModal").classList.remove("hidden");
+  setTimeout(() => $("appealReasonInput").focus(), 40);
+}
+
+function closeAppealSubmitModal() {
+  appealTargetLogId = null;
+  $("appealSubmitModal")?.classList.add("hidden");
+}
+
+$("appealSubmitClose")?.addEventListener("click", closeAppealSubmitModal);
+$("appealSubmitCancel")?.addEventListener("click", closeAppealSubmitModal);
+$("appealSubmitModal")?.addEventListener("click", e => { if (e.target === $("appealSubmitModal")) closeAppealSubmitModal(); });
+
+$("appealSubmitBtn")?.addEventListener("click", async () => {
+  const auth = getMemberAuth();
+  if (!auth || !appealTargetLogId) return;
+  const reason = $("appealReasonInput").value.trim();
+  if (!reason) {
+    setStatus("appealSubmitStatus", "İtiraz sebebini yazmalısın.", "err");
+    return;
+  }
+  const btn = $("appealSubmitBtn");
+  btn.disabled = true;
+  setStatus("appealSubmitStatus", "Gönderiliyor...");
+  try {
+    const r = await fetch(APPEALS_API, {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Member-Id": auth.memberId,
+        "X-Member-Pin": auth.pin
+      },
+      body: JSON.stringify({ logId: appealTargetLogId, reason })
+    });
+    const res = await r.json().catch(() => ({}));
+    if (!r.ok) throw Error(res.error || "İtiraz gönderilemedi.");
+    appealsData = Array.isArray(res.appeals) ? res.appeals : appealsData;
+    closeAppealSubmitModal();
+    renderLogs();
+    setStatus("logsStatus", "İtirazın yönetici onayına gönderildi ✓", "ok");
+  } catch (e) {
+    setStatus("appealSubmitStatus", e.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+function renderAppealsQueue() {
+  const host = $("appealsQueueList");
+  if (!host) return;
+  const auth = getMemberAuth();
+  const baseList = isAdmin
+    ? appealsData
+    : (auth ? appealsData.filter(a => a.memberId === auth.memberId) : []);
+
+  const pendingCnt = baseList.filter(a => a.status === "pending").length;
+  const resolvedCnt = baseList.filter(a => a.status !== "pending").length;
+
+  document.querySelectorAll("[data-appeal-filter]").forEach(btn => {
+    const f = btn.dataset.appealFilter;
+    btn.setAttribute("aria-selected", f === appealsFilter ? "true" : "false");
+    if (f === "pending") btn.textContent = `Bekleyenler (${pendingCnt})`;
+    else if (f === "resolved") btn.textContent = `Sonuçlananlar (${resolvedCnt})`;
+    else btn.textContent = `Tümü (${baseList.length})`;
+  });
+
+  const heading = $("appealsModalHeading");
+  if (heading) heading.textContent = isAdmin ? "⚖ İTİRAZ ONAY MENÜSÜ" : "⚖ İTİRAZLARIM";
+
+  const list = baseList.filter(a => {
+    if (appealsFilter === "pending") return a.status === "pending";
+    if (appealsFilter === "resolved") return a.status !== "pending";
+    return true;
+  });
+
+  if (!list.length) {
+    host.innerHTML = `<p class="empty" style="margin:0.5rem 0">${appealsFilter === "pending" ? "Bekleyen itiraz talebi yok." : "Gösterilecek itiraz kaydı yok."}</p>`;
+    return;
+  }
+
+  host.innerHTML = list.map(a => {
+    const pts = Number(a.pointEffect || 0);
+    const deltaText = `${a.delta > 0 ? "+" : ""}${a.delta} adet (${pts > 0 ? "+" : ""}${fmtNum(pts)} puan)`;
+    const stLabel = a.status === "pending" ? "BEKLİYOR" : (a.status === "approved" ? "ONAYLANDI" : "REDDEDİLDİ");
+    const stCls = a.status;
+
+    let footerHtml = "";
+    if (a.status === "pending" && isAdmin) {
+      footerHtml = `
+        <input class="field appeal-note-input" maxlength="300" data-appeal-note="${esc(a.id)}" placeholder="Karar notu (isteğe bağlı, üyeye görünür)...">
+        <div class="appeal-actions">
+          <button type="button" class="small primary" data-resolve-appeal="${esc(a.id)}" data-decision="approve">✓ Onayla ve Puanı Geri Al</button>
+          <button type="button" class="small" style="color:#ff8d8d" data-resolve-appeal="${esc(a.id)}" data-decision="reject">✕ Reddet</button>
+        </div>
+      `;
+    } else if (a.status === "pending" && auth && a.memberId === auth.memberId) {
+      footerHtml = `
+        <div class="appeal-actions">
+          <span class="muted" style="font-size:0.76rem">Yönetici incelemesi bekleniyor...</span>
+          <button type="button" class="small" style="color:#ff8d8d" data-del-appeal="${esc(a.id)}">İtirazı geri çek</button>
+        </div>
+      `;
+    } else {
+      footerHtml = `
+        <div class="appeal-resolution">
+          <div>
+            <strong>${a.status === "approved" ? "✓ Puan geri alındı" : "✕ İtiraz reddedildi"}</strong>
+            ${a.resolvedAt ? ` · <span class="video-date">${esc(formatPollDate(a.resolvedAt))}</span>` : ""}
+          </div>
+          ${a.resolutionNote ? `<div class="muted" style="margin-top:0.25rem">Not: ${esc(a.resolutionNote)}</div>` : ""}
+          ${isAdmin ? `<div style="margin-top:0.45rem"><button type="button" class="small" style="color:#ff8d8d" data-del-appeal="${esc(a.id)}">Kaydı sil</button></div>` : ""}
+        </div>
+      `;
+    }
+
+    return `<article class="appeal-card is-${esc(stCls)}">
+      <div class="appeal-head">
+        <div style="display:flex;align-items:center;gap:0.45rem;flex-wrap:wrap">
+          <span class="appeal-pill ${esc(stCls)}">${stLabel}</span>
+          <strong>${esc(a.memberName)}</strong>
+        </div>
+        <span class="video-date">${esc(formatPollDate(a.created))}</span>
+      </div>
+      <div class="appeal-log-meta">
+        <span>${esc(a.categoryName)}</span>
+        <span class="log-delta ${pts >= 0 ? "pos" : "neg"}">${esc(deltaText)}</span>
+        ${a.logReason ? `<span class="muted">· ${esc(a.logReason)}</span>` : ""}
+      </div>
+      <div class="appeal-quote">${esc(a.appealReason)}</div>
+      ${footerHtml}
+    </article>`;
+  }).join("");
+
+  host.querySelectorAll("[data-resolve-appeal]").forEach(btn => btn.onclick = async () => {
+    const id = btn.dataset.resolveAppeal;
+    const decision = btn.dataset.decision;
+    const noteEl = host.querySelector(`[data-appeal-note="${id}"]`);
+    const note = noteEl ? noteEl.value.trim() : "";
+    const confirmMsg = decision === "approve"
+      ? "İtiraz onaylansın ve ilgili puan değişikliği otomatik geri alınsın mı?"
+      : "Bu itiraz reddedilsin mi?";
+    if (!confirm(confirmMsg)) return;
+    btn.disabled = true;
+    setStatus("appealsQueueStatus", "İşleniyor...");
+    try {
+      const r = await fetch(`${APPEALS_API}/${id}/resolve`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "X-Admin-Password": localStorage.getItem(TOKEN_KEY) || "" },
+        body: JSON.stringify({ decision, note })
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "İşlem başarısız.");
+      appealsData = Array.isArray(res.appeals) ? res.appeals : appealsData;
+      if (decision === "approve") await loadData();
+      await loadLogs();
+      renderAppealsQueue();
+      setStatus("appealsQueueStatus", decision === "approve" ? "İtiraz onaylandı ve puan geri alındı ✓" : "İtiraz reddedildi.", "ok");
+    } catch (e) {
+      setStatus("appealsQueueStatus", e.message, "err");
+      btn.disabled = false;
+    }
+  });
+
+  host.querySelectorAll("[data-del-appeal]").forEach(btn => btn.onclick = async () => {
+    if (!confirm("Bu itiraz kaydı silinsin mi?")) return;
+    btn.disabled = true;
+    try {
+      const r = await fetch(`${APPEALS_API}/${btn.dataset.delAppeal}`, {
+        method: "DELETE",
+        headers: appealRequestHeaders()
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Silinemedi.");
+      appealsData = Array.isArray(res.appeals) ? res.appeals : appealsData;
+      updateAppealsHeaderUI();
+      renderLogs();
+      renderAppealsQueue();
+    } catch (e) {
+      alert(e.message);
+      btn.disabled = false;
+    }
+  });
+}
+
+async function openAppealsQueueModal() {
+  setStatus("appealsQueueStatus", "");
+  $("appealsQueueModal").classList.remove("hidden");
+  await loadAppeals(false);
+  renderAppealsQueue();
+}
+
+function closeAppealsQueueModal() {
+  $("appealsQueueModal")?.classList.add("hidden");
+}
+
+$("appealsOpenBtn")?.addEventListener("click", openAppealsQueueModal);
+$("appealsQueueClose")?.addEventListener("click", closeAppealsQueueModal);
+$("appealsQueueModal")?.addEventListener("click", e => { if (e.target === $("appealsQueueModal")) closeAppealsQueueModal(); });
+document.querySelectorAll("[data-appeal-filter]").forEach(btn => {
+  btn.addEventListener("click", () => {
+    appealsFilter = btn.dataset.appealFilter;
+    renderAppealsQueue();
+  });
+});
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape") {
+    closeAppealSubmitModal();
+    closeAppealsQueueModal();
+  }
+});

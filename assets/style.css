@@ -1250,3 +1250,100 @@ footer {
   .member-summary:has(.member-tag-badge) > .member-name { grid-column: 3; grid-row: 1; align-self: end; }
   .member-summary:has(.member-tag-badge) > .member-tag-badge { grid-column: 3; grid-row: 2; justify-self: start; align-self: start; }
 }
+/* Çoklu Seçim Anketi & Puan İtiraz (Appeals) Stilleri */
+.poll-kind-chip.multi {
+  color: var(--green);
+  background: rgba(61, 220, 132, 0.14);
+}
+.log-source.is-appeal {
+  color: var(--green);
+  background: rgba(61, 220, 132, 0.14);
+}
+.appeal-trigger-btn {
+  color: var(--accent);
+  border-color: rgba(255, 176, 46, 0.35);
+}
+.appeal-pill {
+  display: inline-flex;
+  align-items: center;
+  font: 600 0.64rem "JetBrains Mono", monospace;
+  padding: 0.14rem 0.45rem;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.appeal-pill.pending {
+  color: var(--accent);
+  background: var(--accent-dim);
+}
+.appeal-pill.approved {
+  color: var(--green);
+  background: rgba(61, 220, 132, 0.14);
+}
+.appeal-pill.rejected {
+  color: #ff8d8d;
+  background: rgba(240, 93, 94, 0.15);
+}
+.appeal-summary-box {
+  padding: 0.75rem 0.9rem;
+  border: 1px solid var(--border-hover);
+  border-radius: 10px;
+  background: var(--bg);
+  font-size: 0.85rem;
+}
+.appeal-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+.appeal-card {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 0.95rem 1rem;
+  background: var(--bg);
+}
+.appeal-card.is-pending { border-color: rgba(255, 176, 46, 0.35); }
+.appeal-card.is-approved { border-color: rgba(61, 220, 132, 0.25); }
+.appeal-card.is-rejected { border-color: rgba(240, 93, 94, 0.25); }
+.appeal-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  margin-bottom: 0.45rem;
+}
+.appeal-log-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  font-size: 0.8rem;
+  margin-bottom: 0.6rem;
+}
+.appeal-quote {
+  padding: 0.65rem 0.8rem;
+  border-left: 3px solid var(--accent);
+  border-radius: 0 8px 8px 0;
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 0.84rem;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  margin-bottom: 0.7rem;
+}
+.appeal-note-input {
+  margin: 0 0 0.55rem !important;
+  padding: 0.5rem 0.75rem !important;
+  font-size: 0.8rem !important;
+}
+.appeal-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+.appeal-resolution {
+  font-size: 0.8rem;
+  padding-top: 0.5rem;
+  border-top: 1px solid var(--border);
+}
