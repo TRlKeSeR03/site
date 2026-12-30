@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=10">
+<link rel="stylesheet" href="assets/style.css?v=11">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/og-cover.png">
 <link rel="stylesheet" href="assets/edits.css?v=6">
@@ -87,6 +87,7 @@
       <div style="display:flex;justify-content:space-between;align-items:center;gap:0.65rem;flex-wrap:wrap;margin-bottom:0.85rem">
         <span class="tag" style="margin:0">GEÇMİŞ (LOGS)</span>
         <div style="display:flex;gap:0.45rem;align-items:center;flex-wrap:wrap">
+          <button type="button" class="small hidden" id="appealsOpenBtn" title="Puan itirazlarını incele">⚖ İtirazlar <span id="appealsBadge" class="nav-badge hidden">0</span></button>
           <button type="button" class="small" id="logsChangelogBtn" title="Güncelleme notlarını aç">✨ Yenilikler</button>
           <select class="mini-field" id="logMemberFilter" aria-label="Geçmiş filtresi">
             <option value="">Tümü</option>
@@ -168,6 +169,10 @@
               <button type="button" class="small mini-link-btn" id="addPollOptionBtn">+ Seçenek ekle</button>
             </div>
             <div id="pollOptionsList"></div>
+            <label class="inline-check" id="pollMultiWrap" style="margin:0.45rem 0 0 !important">
+              <input type="checkbox" id="pollAllowMultiple">
+              <span>Çoklu seçime izin ver (üyeler birden fazla seçenek işaretleyebilir)</span>
+            </label>
           </div>
           <p id="pollGeneralHint" class="muted" style="font-size:0.76rem;margin:0 0 0.7rem">Giriş yapan tüm üyeler oy kullanabilir (oylar açık görünür).</p>
         </div>
@@ -551,6 +556,45 @@
 </div>
 
 
+<!-- İtiraz Gönderme Modalı -->
+<div id="appealSubmitModal" class="pp-modal hidden" role="dialog" aria-modal="true" aria-label="Puan İtirazı">
+  <div class="pp-modal-box" style="width:min(460px,100%)">
+    <div class="pp-modal-head">
+      <span class="tag" style="margin:0">⚖ PUAN İTİRAZI</span>
+      <button type="button" id="appealSubmitClose" class="small">✕ Kapat</button>
+    </div>
+    <div class="admin-modal-body">
+      <div id="appealLogSummary" class="appeal-summary-box"></div>
+      <label class="muted" style="font-size:0.78rem;display:block;margin:0.75rem 0 0.35rem">İtiraz sebebin / savunman</label>
+      <textarea class="field" id="appealReasonInput" rows="4" maxlength="400" placeholder="Bu puanın neden hatalı veya haksız olduğunu kısaca açıkla..."></textarea>
+      <div class="form-actions">
+        <button type="button" class="primary small" id="appealSubmitBtn">İtirazı gönder</button>
+        <button type="button" class="small" id="appealSubmitCancel">İptal</button>
+      </div>
+      <p id="appealSubmitStatus" class="status"></p>
+    </div>
+  </div>
+</div>
+
+<!-- İtiraz Onay / İnceleme Menüsü (Twitch tarzı) -->
+<div id="appealsQueueModal" class="pp-modal hidden" role="dialog" aria-modal="true" aria-label="İtiraz Talepleri">
+  <div class="pp-modal-box admin-modal-box" style="width:min(620px,100%)">
+    <div class="pp-modal-head">
+      <span class="tag" style="margin:0" id="appealsModalHeading">⚖ İTİRAZ TALEPLERİ</span>
+      <button type="button" id="appealsQueueClose" class="small">✕ Kapat</button>
+    </div>
+    <div class="admin-modal-body">
+      <div class="admin-tabs" id="appealsFilterTabs" role="tablist" aria-label="İtiraz filtresi">
+        <button type="button" class="admin-tab-btn" data-appeal-filter="pending" aria-selected="true">Bekleyenler</button>
+        <button type="button" class="admin-tab-btn" data-appeal-filter="resolved" aria-selected="false">Sonuçlananlar</button>
+        <button type="button" class="admin-tab-btn" data-appeal-filter="all" aria-selected="false">Tümü</button>
+      </div>
+      <p id="appealsQueueStatus" class="status" style="margin:0 0 0.65rem"></p>
+      <div id="appealsQueueList" class="appeal-list"><p class="empty">Yükleniyor...</p></div>
+    </div>
+  </div>
+</div>
+
 <script>
 try {
   if (localStorage.getItem("squad_score_admin_password") || localStorage.getItem("squad_member_auth")) {
@@ -561,7 +605,7 @@ try {
 </script>
 <script src="assets/core.js?v=10"></script>
 <script src="assets/banner-adjust.js?v=2"></script>
-<script src="assets/polls-logs.js?v=4"></script>
+<script src="assets/polls-logs.js?v=5"></script>
 <script src="assets/social.js?v=10"></script>
 <script src="assets/edits.js?v=9"></script>
 </body>
