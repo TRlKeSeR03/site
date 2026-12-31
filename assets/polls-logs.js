@@ -30,7 +30,7 @@ function syncMemberAndPollSelects() {
   const votersHost = $("pollVotersList");
   if (votersHost) {
     const checkedIds = new Set([...votersHost.querySelectorAll("input:checked")].map(i => i.value));
-    votersHost.innerHTML = pollMembers.map(m => {
+    votersHost.innerHTML = allMembers.map(m => {
       const checked = checkedIds.has(m.id);
       return `<label class="voter-pill${checked ? " selected" : ""}">
         <input type="checkbox" value="${esc(m.id)}"${checked ? " checked" : ""}>
@@ -70,6 +70,19 @@ function pollManageHeaders() {
   const auth = getMemberAuth();
   if (auth) {
     return { "X-Member-Id": auth.memberId, "X-Member-Pin": auth.pin };
+  }
+  return null;
+}
+
+function currentVoterInfo() {
+  if (isAdmin) {
+    const pw = localStorage.getItem(TOKEN_KEY) || "";
+    if (!pw) return null;
+    return { id: [...ADMIN_MEMBER_IDS][0], isAdmin: true, headers: { "X-Admin-Password": pw } };
+  }
+  const auth = getMemberAuth();
+  if (auth) {
+    return { id: auth.memberId, isAdmin: false, headers: { "X-Member-Id": auth.memberId, "X-Member-Pin": auth.pin } };
   }
   return null;
 }
@@ -361,10 +374,11 @@ function renderPolls() {
       const options = Array.isArray(p.options) ? p.options : [];
       const isMulti = !!p.allowMultiple;
       const asChoices = val => Array.isArray(val) ? val : (val ? [val] : []);
-      const voteEntries = Object.entries(votes).filter(([mid, val]) => !ADMIN_MEMBER_IDS.has(mid) && asChoices(val).length > 0);
+      const voter = currentVoterInfo();
+      const voteEntries = Object.entries(votes).filter(([, val]) => asChoices(val).length > 0);
       const totalVoters = voteEntries.length;
-      const canVote = p.status === "open" && !isExpired && !!auth;
-      const myChoices = (auth && votes[auth.memberId]) ? asChoices(votes[auth.memberId]) : [];
+      const canVote = p.status === "open" && !isExpired && !!voter;
+      const myChoices = (voter && votes[voter.id]) ? asChoices(votes[voter.id]) : [];
 
       const optionsHtml = options.map(opt => {
         const votersForOpt = voteEntries.filter(([, chosen]) => asChoices(chosen).includes(opt.id)).map(([mid]) => mid);
@@ -438,8 +452,9 @@ function renderPolls() {
     const deltaLabel = `${p.delta > 0 ? "+" : ""}${p.delta} adet`;
     const effectLabel = `${pointEffect > 0 ? "+" : ""}${fmtNum(pointEffect)} puan`;
 
-    const canVote = p.status === "open" && !isExpired && auth && allowed.includes(auth.memberId);
-    const myVote = canVote ? votes[auth.memberId] : null;
+    const voter = currentVoterInfo();
+    const canVote = p.status === "open" && !isExpired && !!voter && (isAdmin || allowed.includes(voter.id));
+    const myVote = canVote ? votes[voter.id] : null;
 
     let actionBtns = "";
     if (canVote) {
@@ -506,15 +521,14 @@ function renderPolls() {
   // Normal anket oylama
   host.querySelectorAll("[data-vote-general]").forEach(el => {
     const submitVote = async () => {
-      const authNow = getMemberAuth();
-      if (!authNow) return;
+      const voterNow = currentVoterInfo();
+      if (!voterNow) return;
       try {
         const r = await fetch(`${POLLS_API}/${el.dataset.voteGeneral}/vote`, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
-            "X-Member-Id": authNow.memberId,
-            "X-Member-Pin": authNow.pin
+            ...voterNow.headers
           },
           body: JSON.stringify({ optionId: el.dataset.voteOpt })
         });
@@ -531,16 +545,15 @@ function renderPolls() {
 
   // Puanlama anketi oylama
   host.querySelectorAll("[data-vote-poll]").forEach(b => b.onclick = async () => {
-    const authNow = getMemberAuth();
-    if (!authNow) return;
+    const voterNow = currentVoterInfo();
+    if (!voterNow) return;
     b.disabled = true;
     try {
       const r = await fetch(`${POLLS_API}/${b.dataset.votePoll}/vote`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          "X-Member-Id": authNow.memberId,
-          "X-Member-Pin": authNow.pin
+          ...voterNow.headers
         },
         body: JSON.stringify({ choice: b.dataset.voteChoice })
       });
@@ -1046,9 +1059,116 @@ function renderAppealsQueue() {
   });
 }
 
+let appealsNotifySubscribed = false;
+
+async function refreshAppealsSubUI() {
+  const bar = $("appealsSubBar");
+  const stateEl = $("appealsSubState");
+  const btn = $("appealsSubToggleBtn");
+  if (!bar || !stateEl || !btn) return;
+
+  if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    stateEl.textContent = "Bu tarayıcı bildirim aboneliğini desteklemiyor.";
+    btn.classList.add("hidden");
+    return;
+  }
+  btn.classList.remove("hidden");
+  btn.disabled = false;
+
+  try {
+    const reg = await getPushRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+    if (sub && Notification.permission === "granted") {
+      const r = await fetch(PUSH_API + "/prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: sub.endpoint })
+      });
+      const res = await r.json().catch(() => ({}));
+      appealsNotifySubscribed = !!(res.subscribed && res.appealsNotify);
+    } else {
+      appealsNotifySubscribed = false;
+    }
+  } catch {
+    appealsNotifySubscribed = false;
+  }
+
+  if (appealsNotifySubscribed) {
+    stateEl.textContent = "İtiraz bildirimleri: Açık ✓ (sadece abone olanlara gider)";
+    btn.textContent = "🔕 Abonelikten çık";
+    btn.classList.add("push-active-btn");
+  } else {
+    stateEl.textContent = "Yeni itiraz geldiğinde anlık bildirim al (isteğe bağlı).";
+    btn.textContent = "🔔 İtirazlara abone ol";
+    btn.classList.remove("push-active-btn");
+  }
+}
+
+$("appealsSubToggleBtn")?.addEventListener("click", async () => {
+  const btn = $("appealsSubToggleBtn");
+  btn.disabled = true;
+  setStatus("appealsQueueStatus", appealsNotifySubscribed ? "Abonelik kapatılıyor..." : "Abone olunuyor...");
+  try {
+    const reg = await getPushRegistration();
+    if (!reg) throw Error("Service Worker başlatılamadı.");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+
+    if (appealsNotifySubscribed) {
+      if (sub) {
+        const r = await fetch(PUSH_API + "/prefs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint, appealsNotify: false })
+        });
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok && r.status !== 404) throw Error(res.error || "Abonelik güncellenemedi.");
+      }
+      appealsNotifySubscribed = false;
+      setStatus("appealsQueueStatus", "İtiraz bildirimleri kapatıldı.", "ok");
+    } else {
+      const cfgRes = await fetch(PUSH_API + "/config", { cache: "no-store" });
+      const cfg = await cfgRes.json().catch(() => ({}));
+      if (!cfg.configured || !cfg.publicKey) {
+        throw Error("Worker ayarlarında VAPID anahtarları tanımlı değil.");
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw Error("Tarayıcı bildirim izni verilmedi.");
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8(cfg.publicKey)
+        });
+      }
+      const auth = getMemberAuth();
+      const memberId = isAdmin ? [...ADMIN_MEMBER_IDS][0] : (auth ? auth.memberId : "");
+      const r = await fetch(PUSH_API + "/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subscription: sub.toJSON(),
+          memberId,
+          appealsNotify: true
+        })
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Abonelik kaydedilemedi.");
+      appealsNotifySubscribed = true;
+      setStatus("appealsQueueStatus", "İtiraz bildirimlerine abone oldun ✓", "ok");
+    }
+    await refreshAppealsSubUI();
+    if (typeof refreshPushUI === "function") refreshPushUI();
+  } catch (e) {
+    setStatus("appealsQueueStatus", e.message, "err");
+  } finally {
+    btn.disabled = false;
+  }
+});
+
 async function openAppealsQueueModal() {
   setStatus("appealsQueueStatus", "");
   $("appealsQueueModal").classList.remove("hidden");
+  refreshAppealsSubUI();
   await loadAppeals(false);
   renderAppealsQueue();
 }
