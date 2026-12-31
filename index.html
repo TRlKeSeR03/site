@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=11">
+<link rel="stylesheet" href="assets/style.css?v=12">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/og-cover.png">
 <link rel="stylesheet" href="assets/edits.css?v=6">
@@ -584,6 +584,10 @@
       <button type="button" id="appealsQueueClose" class="small">✕ Kapat</button>
     </div>
     <div class="admin-modal-body">
+      <div id="appealsSubBar" class="appeals-sub-bar">
+        <span id="appealsSubState" class="muted" style="font-size:0.76rem">İtiraz bildirimleri kontrol ediliyor...</span>
+        <button type="button" class="small" id="appealsSubToggleBtn">🔔 Abone ol</button>
+      </div>
       <div class="admin-tabs" id="appealsFilterTabs" role="tablist" aria-label="İtiraz filtresi">
         <button type="button" class="admin-tab-btn" data-appeal-filter="pending" aria-selected="true">Bekleyenler</button>
         <button type="button" class="admin-tab-btn" data-appeal-filter="resolved" aria-selected="false">Sonuçlananlar</button>
@@ -605,7 +609,7 @@ try {
 </script>
 <script src="assets/core.js?v=10"></script>
 <script src="assets/banner-adjust.js?v=2"></script>
-<script src="assets/polls-logs.js?v=5"></script>
+<script src="assets/polls-logs.js?v=6"></script>
 <script src="assets/social.js?v=10"></script>
 <script src="assets/edits.js?v=9"></script>
 </body>
