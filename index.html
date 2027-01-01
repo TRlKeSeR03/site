@@ -17,7 +17,7 @@
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2308090c'/%3E%3Ctext x='12' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23f4f4f6'%3Es%3C/text%3E%3Ctext x='35' y='45' font-family='monospace' font-weight='700' font-size='38' fill='%23ffb02e'%3E_%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="assets/style.css?v=12">
+<link rel="stylesheet" href="assets/style.css?v=13">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" sizes="512x512" href="assets/og-cover.png">
 <link rel="stylesheet" href="assets/edits.css?v=6">
@@ -236,6 +236,35 @@
         <label>Klasör<select class="field" id="editFolder"></select></label>
         <label>Açıklama<textarea class="field" id="editDesc" maxlength="500" placeholder="Kısa bir not..."></textarea></label>
         <label id="editFileLabel">Fotoğraf veya video dosyası (MP4 / WebM / JPG / PNG / WebP / GIF)<input class="field" id="editFile" required type="file" accept="video/mp4,video/webm,image/jpeg,image/png,image/webp,image/gif"></label>
+        <div id="editScoreSection" class="edit-score-box hidden">
+          <label class="inline-check" style="margin:0 !important">
+            <input type="checkbox" id="editScoreEnable">
+            <span>Bu medya bir üyeye puan kazandırsın / kaybettirsin</span>
+          </label>
+          <div id="editScoreFields" hidden>
+            <div class="poll-form-grid" style="margin-top:0.7rem">
+              <label style="margin:0">Hedef üye
+                <select class="field" id="editScoreMember" style="margin-top:0.35rem;margin-bottom:0"></select>
+              </label>
+              <label style="margin:0">Kategori
+                <select class="field" id="editScoreCategory" style="margin-top:0.35rem;margin-bottom:0"></select>
+              </label>
+              <label style="margin:0">İşlem
+                <select class="field" id="editScoreSign" style="margin-top:0.35rem;margin-bottom:0">
+                  <option value="1">Adet Ekle (+)</option>
+                  <option value="-1">Adet Çıkar (−)</option>
+                </select>
+              </label>
+              <label style="margin:0">Adet
+                <input class="field" id="editScoreAmount" type="number" min="1" max="100" step="1" value="1" style="margin-top:0.35rem;margin-bottom:0">
+              </label>
+            </div>
+            <p id="editScorePreview" class="mono muted" style="font-size:0.74rem;margin:0.55rem 0 0.5rem"></p>
+            <label style="margin:0">Sebep (Geçmiş / Logs kaydında görünür, boşsa medya başlığı kullanılır)
+              <input class="field" id="editScoreReason" maxlength="200" placeholder="Örn. Maçta clutch attı / Sözünü tutmadı" style="margin-top:0.35rem;margin-bottom:0">
+            </label>
+          </div>
+        </div>
         <div class="form-actions">
           <button class="primary" type="submit">Gönder / Kaydet</button>
           <button type="button" id="editCancel">İptal</button>
@@ -446,6 +475,14 @@
           <p id="memberBannerStatus" class="status"></p>
         </div>
         <div class="admin-section">
+          <strong>Puan bildirimleri</strong>
+          <p id="memberScoreNotifyState" class="muted" style="margin:0.35rem 0 0.6rem">Puanın arttığında veya azaldığında tarayıcına anlık bildirim gelsin.</p>
+          <div style="display:flex;gap:0.45rem;flex-wrap:wrap">
+            <button class="small" id="memberScoreNotifyBtn" type="button">🔔 Puan bildirimlerine abone ol</button>
+          </div>
+          <p id="memberScoreNotifyStatus" class="status"></p>
+        </div>
+        <div class="admin-section">
           <strong>Şifre değiştir</strong>
           <input class="field" type="password" id="memberCurrentPin" placeholder="Mevcut şifre" autocomplete="current-password" style="margin-top:0.55rem">
           <input class="field" type="password" id="memberNewPin" maxlength="32" placeholder="Yeni şifre (en az 6 karakter)" autocomplete="new-password">
@@ -607,10 +644,10 @@ try {
   }
 } catch {}
 </script>
-<script src="assets/core.js?v=10"></script>
+<script src="assets/core.js?v=11"></script>
 <script src="assets/banner-adjust.js?v=2"></script>
-<script src="assets/polls-logs.js?v=6"></script>
-<script src="assets/social.js?v=10"></script>
-<script src="assets/edits.js?v=9"></script>
+<script src="assets/polls-logs.js?v=7"></script>
+<script src="assets/social.js?v=11"></script>
+<script src="assets/edits.js?v=10"></script>
 </body>
 </html>
