@@ -1359,3 +1359,30 @@ footer {
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.02);
 }
+
+/* Medya Puan Etkisi & Log Rozeti */
+.edit-score-box {
+  margin: 0.75rem 0 0.85rem;
+  padding: 0.8rem 0.9rem;
+  border: 1px solid rgba(255, 176, 46, 0.3);
+  border-radius: 10px;
+  background: rgba(255, 176, 46, 0.04);
+}
+.media-score-chip {
+  font: 700 0.66rem "JetBrains Mono", monospace;
+  padding: 0.14rem 0.46rem;
+  border-radius: 5px;
+  white-space: nowrap;
+}
+.media-score-chip.pos {
+  color: var(--green);
+  background: rgba(61, 220, 132, 0.14);
+}
+.media-score-chip.neg {
+  color: #ff8d8d;
+  background: rgba(240, 93, 94, 0.15);
+}
+.log-source.is-media {
+  color: var(--accent);
+  background: var(--accent-dim);
+}

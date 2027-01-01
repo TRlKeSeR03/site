@@ -153,7 +153,7 @@
     return d;
   }
 
-  function uploadMediaWithProgress(file, title, description, folderId, labelPrefix = "") {
+  function uploadMediaWithProgress(file, title, description, folderId, labelPrefix = "", scorePayload = null) {
     return new Promise((resolve, reject) => {
       const xhr = new XMLHttpRequest();
       xhr.open("POST", base);
@@ -170,6 +170,9 @@
       xhr.setRequestHeader("X-Edit-Title", encodeURIComponent(title));
       xhr.setRequestHeader("X-Edit-Description", encodeURIComponent(description));
       xhr.setRequestHeader("X-Edit-Folder", encodeURIComponent(folderId || ""));
+      if (scorePayload) {
+        xhr.setRequestHeader("X-Edit-Score", encodeURIComponent(JSON.stringify(scorePayload)));
+      }
 
       xhr.upload.onprogress = e => {
         if (e.lengthComputable) {
@@ -560,6 +563,15 @@
         metaRow.append(authorEl);
         if (v.uploaderId === "admin") authorEl.insertAdjacentHTML("afterend", memberTagHtml([...ADMIN_MEMBER_IDS][0]));
       }
+      if (v.scoreMemberName && v.scorePointEffect !== undefined && v.scorePointEffect !== "") {
+        const pts = Number(v.scorePointEffect);
+        const scChip = document.createElement("span");
+        scChip.className = "media-score-chip " + (pts >= 0 ? "pos" : "neg");
+        const signStr = pts >= 0 ? "+" : "";
+        scChip.textContent = `${pts >= 0 ? "▲" : "▼"} ${v.scoreMemberName} (${signStr}${pts} puan)`;
+        if (v.scoreCategoryName) scChip.title = `${v.scoreCategoryName} (${Number(v.scoreDelta) > 0 ? "+" : ""}${v.scoreDelta} adet)`;
+        metaRow.append(scChip);
+      }
       if ((showFolderChip || state === "pending") && v.folderId && getFolderById(v.folderId)) {
         const chip = document.createElement("span");
         chip.className = "folder-chip";
@@ -644,6 +656,7 @@
           $("editFile").required = false;
           $("editFile").multiple = false;
           $("editFileLabel").hidden = true;
+          if ($("editScoreSection")) $("editScoreSection").classList.add("hidden");
           $("editForm").hidden = false;
           $("editForm").scrollIntoView({ behavior: "smooth", block: "center" });
         }));
@@ -725,8 +738,12 @@
 
   async function act(state, id, method, suffix = "") {
     try {
-      await api("/" + state + "/" + id + suffix, { method });
+      const res = await api("/" + state + "/" + id + suffix, { method });
       await load();
+      if (res && res.scoreApplied) {
+        if (typeof window.loadData === "function") await window.loadData();
+        if (typeof window.loadLogs === "function") await window.loadLogs();
+      }
     } catch (e) {
       alert(e.message);
     }
@@ -800,12 +817,82 @@
     }
   });
 
+  function canAttachScore() {
+    return typeof window.canEditScores === "function" ? !!window.canEditScores() : admin;
+  }
+
+  function updateEditScorePreview() {
+    const prevEl = $("editScorePreview");
+    if (!prevEl || !$("editScoreEnable")?.checked) {
+      if (prevEl) prevEl.textContent = "";
+      return;
+    }
+    const sb = typeof window.getScoreboardData === "function" ? window.getScoreboardData() : null;
+    if (!sb) { prevEl.textContent = ""; return; }
+    const m = (sb.data.members || []).find(x => x.id === $("editScoreMember")?.value);
+    const c = (sb.data.categories || []).find(x => x.id === $("editScoreCategory")?.value);
+    if (!m || !c) { prevEl.textContent = ""; return; }
+    const sign = Number($("editScoreSign")?.value) < 0 ? -1 : 1;
+    const amount = Math.max(1, Math.min(100, Math.abs(parseInt($("editScoreAmount")?.value, 10) || 1)));
+    const delta = sign * amount;
+    const pts = Math.round(sb.catSign(c) * sb.catWeight(c) * delta * 100) / 100;
+    const ptsSign = pts >= 0 ? "+" : "";
+    const verb = pts >= 0 ? "kazanacak" : "kaybedecek";
+    prevEl.textContent = `Etki: ${m.name} → ${c.name} (${delta > 0 ? "+" : ""}${delta} adet = ${ptsSign}${sb.fmtNum(pts)} puan ${verb})`;
+    prevEl.style.color = pts >= 0 ? "var(--green)" : "#ff8d8d";
+  }
+
+  function syncEditScoreForm() {
+    const sec = $("editScoreSection");
+    if (!sec) return;
+    const allowed = !editing && canAttachScore();
+    sec.classList.toggle("hidden", !allowed);
+    if (!allowed) return;
+    const sb = typeof window.getScoreboardData === "function" ? window.getScoreboardData() : null;
+    if (!sb) return;
+    const mSel = $("editScoreMember");
+    const cSel = $("editScoreCategory");
+    if (mSel) {
+      const prevM = mSel.value;
+      const ms = [...(sb.data.members || [])].sort((a, b) => String(a.name || "").localeCompare(String(b.name || ""), "tr"));
+      mSel.innerHTML = ms.map(m => `<option value="${m.id.replace(/"/g, "&quot;")}">${String(m.name || "").replace(/[<>&]/g, ch => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[ch]))}</option>`).join("") || '<option value="">Üye yok</option>';
+      if (prevM && ms.some(x => x.id === prevM)) mSel.value = prevM;
+    }
+    if (cSel) {
+      const prevC = cSel.value;
+      const cs = sb.data.categories || [];
+      cSel.innerHTML = cs.map(c => {
+        const s = sb.catSign(c) < 0 ? "−" : "+";
+        const w = sb.fmtNum(sb.catWeight(c));
+        const nameSafe = String(c.name || "").replace(/[<>&]/g, ch => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;" }[ch]));
+        return `<option value="${c.id.replace(/"/g, "&quot;")}">${nameSafe} (${s}${w} puan)</option>`;
+      }).join("") || '<option value="">Kategori yok</option>';
+      if (prevC && cs.some(x => x.id === prevC)) cSel.value = prevC;
+    }
+    updateEditScorePreview();
+  }
+  window.syncEditScoreForm = syncEditScoreForm;
+
+  $("editScoreEnable")?.addEventListener("change", () => {
+    const on = !!$("editScoreEnable").checked;
+    if ($("editScoreFields")) $("editScoreFields").hidden = !on;
+    updateEditScorePreview();
+  });
+  ["editScoreMember", "editScoreCategory", "editScoreSign", "editScoreAmount"].forEach(id => {
+    $(id)?.addEventListener("change", updateEditScorePreview);
+    $(id)?.addEventListener("input", updateEditScorePreview);
+  });
+
   function reset() {
     editing = null;
     $("editForm").reset();
     $("editFile").required = true;
     $("editFile").multiple = admin || !!memberAuth();
     $("editFileLabel").hidden = false;
+    if ($("editScoreEnable")) $("editScoreEnable").checked = false;
+    if ($("editScoreFields")) $("editScoreFields").hidden = true;
+    if ($("editScorePreview")) $("editScorePreview").textContent = "";
+    syncEditScoreForm();
     $("editForm").hidden = true;
     populateFolderSelect($("editFolder"), currentFolderId);
     status("editStatus", "");
@@ -852,25 +939,45 @@
           if (isVid && f.size > MAX_VIDEO_BYTES) throw Error(`${f.name} 50 MB video sınırını aşıyor.`);
         }
 
+        let scorePayload = null;
+        if (canAttachScore() && $("editScoreEnable")?.checked) {
+          const sMemberId = $("editScoreMember")?.value || "";
+          const sCategoryId = $("editScoreCategory")?.value || "";
+          const sSign = Number($("editScoreSign")?.value) < 0 ? -1 : 1;
+          const sAmount = Math.max(1, Math.min(100, Math.abs(parseInt($("editScoreAmount")?.value, 10) || 1)));
+          const sReason = ($("editScoreReason")?.value || "").trim().slice(0, 200);
+          if (!sMemberId || !sCategoryId) throw Error("Puan etkisi için üye ve kategori seçmelisin.");
+          scorePayload = { memberId: sMemberId, categoryId: sCategoryId, delta: sSign * sAmount, reason: sReason };
+        }
+
         const baseTitle = $("editTitle").value.trim();
         const desc = $("editDesc").value.trim();
         let lastPending = false;
+        let appliedScore = null;
         for (let i = 0; i < files.length; i++) {
           const f = files[i];
           const itemTitle = files.length === 1
             ? (baseTitle || filenameToTitle(f.name))
             : (baseTitle ? `${baseTitle} (${i + 1})` : filenameToTitle(f.name));
           const prefix = files.length > 1 ? `[${i + 1}/${files.length}] ` : "";
-          const d = await uploadMediaWithProgress(f, itemTitle, desc, chosenFolder, prefix);
+          const d = await uploadMediaWithProgress(f, itemTitle, desc, chosenFolder, prefix, i === 0 ? scorePayload : null);
           lastPending = !!d.pending;
+          if (d.scoreApplied) appliedScore = d.scoreApplied;
         }
         reset();
         currentFolderId = chosenFolder;
         await load();
+        if (appliedScore) {
+          if (typeof window.loadData === "function") await window.loadData();
+          if (typeof window.loadLogs === "function") await window.loadLogs();
+        }
+        const scoreSuffix = appliedScore
+          ? ` · ${appliedScore.memberName} (${appliedScore.pointEffect >= 0 ? "+" : ""}${appliedScore.pointEffect} puan)`
+          : "";
         if (files.length > 1) {
-          status("galleryStatus", `${files.length} dosya yüklendi ✓`, "ok");
+          status("galleryStatus", `${files.length} dosya yüklendi ✓${scoreSuffix}`, "ok");
         } else {
-          status("galleryStatus", lastPending ? "Gönderildi; yönetici onayı bekleniyor." : "Yayınlandı ✓", "ok");
+          status("galleryStatus", (lastPending ? "Gönderildi; yönetici onayı bekleniyor." : "Yayınlandı ✓") + scoreSuffix, "ok");
         }
       }
     } catch (err) {

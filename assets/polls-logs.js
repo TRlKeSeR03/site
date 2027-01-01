@@ -685,8 +685,11 @@ function renderLogs() {
 
     const pts = Number(l.pointEffect || 0);
     const deltaText = `${l.delta > 0 ? "+" : ""}${l.delta} adet (${pts > 0 ? "+" : ""}${fmtNum(pts)} puan)`;
-    const srcText = l.source === "poll" ? "Anket" : (l.source === "appeal" ? "İtiraz" : "Manuel");
-    const srcCls = l.source === "appeal" ? " is-appeal" : "";
+    const srcText = l.source === "poll" ? "Anket" : (l.source === "appeal" ? "İtiraz" : (l.source === "media" ? "Medya" : "Manuel"));
+    const srcCls = l.source === "appeal" ? " is-appeal" : (l.source === "media" ? " is-media" : "");
+    const mediaBtnHtml = (l.source === "media" && l.mediaId)
+      ? `<button type="button" class="small mini-link-btn" data-open-media="${esc(l.mediaId)}" title="İlgili medyaya git">🎬 Medya</button>`
+      : "";
     const curAuth = getMemberAuth();
     const existingAppeal = appealsData.find(a => a.logId === l.id);
     let appealStatusHtml = "";
@@ -719,6 +722,7 @@ function renderLogs() {
         ${rejectNoteLine}
       </div>
       <div class="log-right">
+        ${mediaBtnHtml}
         ${appealBtnHtml}
         <span class="video-date">${esc(formatPollDate(l.created))}</span>
         ${isAdmin ? `<button type="button" class="chat-del-btn" data-del-log="${esc(l.id)}" title="Kaydı sil">✕</button>` : ""}
@@ -727,6 +731,9 @@ function renderLogs() {
   }).join("");
 
   host.querySelectorAll("[data-open-cl]").forEach(b => b.onclick = () => openChangelogModal(false));
+  host.querySelectorAll("[data-open-media]").forEach(b => b.onclick = () => {
+    location.hash = `#medya?v=${encodeURIComponent(b.dataset.openMedia)}`;
+  });
   host.querySelectorAll("[data-appeal-log]").forEach(b => b.onclick = () => openAppealSubmitModal(b.dataset.appealLog));
   updateAppealsHeaderUI();
 
@@ -785,6 +792,7 @@ async function loadLogs() {
     setStatus("logsStatus", e.message, "err");
   }
 }
+window.loadLogs = loadLogs;
 /* === PUAN İTİRAZ SİSTEMİ (TWITCH BAN AÇMA TARZI) === */
 const APPEALS_API = WORKER_BASE + "/api/appeals";
 let appealsData = [];

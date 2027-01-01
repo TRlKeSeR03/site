@@ -380,12 +380,13 @@ $("pushEnableBtn")?.addEventListener("click", async () => {
       });
     }
     const auth = getMemberAuth();
+    const memberId = isAdmin ? [...ADMIN_MEMBER_IDS][0] : (auth ? auth.memberId : "");
     const r = await fetch(PUSH_API + "/subscribe", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         subscription: sub.toJSON(),
-        memberId: auth ? auth.memberId : ""
+        memberId
       })
     });
     const res = await r.json().catch(() => ({}));
@@ -413,6 +414,7 @@ $("pushDisableBtn")?.addEventListener("click", async () => {
     }
     setStatus("pushModalStatus", "Bildirimler kapatıldı.", "ok");
     await refreshPushUI();
+    await refreshScoreNotifyUI();
     if (isAdmin) loadPushAdminInfo();
   } catch (e) {
     setStatus("pushModalStatus", e.message, "err");
@@ -467,6 +469,151 @@ $("sendPushBtn")?.addEventListener("click", async () => {
 });
 
 
+
+/* === KİŞİSEL PUAN DEĞİŞİMİ BİLDİRİM ABONELİĞİ === */
+let scoreNotifySubscribed = false;
+
+function currentScoreNotifyMemberId() {
+  if (isAdmin) return [...ADMIN_MEMBER_IDS][0] || "";
+  const auth = getMemberAuth();
+  return auth ? auth.memberId : "";
+}
+
+function updateScoreNotifyButtons() {
+  const stateEl = $("memberScoreNotifyState");
+  const modalBtn = $("memberScoreNotifyBtn");
+  const supported = ("serviceWorker" in navigator) && ("PushManager" in window) && ("Notification" in window);
+
+  if (stateEl && modalBtn) {
+    if (!supported) {
+      stateEl.textContent = "Bu tarayıcı puan bildirimlerini desteklemiyor.";
+      modalBtn.classList.add("hidden");
+    } else {
+      modalBtn.classList.remove("hidden");
+      if (scoreNotifySubscribed) {
+        stateEl.textContent = "Durum: Açık ✓ Puanın değiştiğinde bu cihaza bildirim gelir.";
+        modalBtn.textContent = "🔕 Puan bildirimini kapat";
+        modalBtn.classList.add("push-active-btn");
+      } else {
+        stateEl.textContent = "Puanın arttığında veya azaldığında tarayıcına anlık bildirim gelsin.";
+        modalBtn.textContent = "🔔 Puan bildirimlerine abone ol";
+        modalBtn.classList.remove("push-active-btn");
+      }
+    }
+  }
+
+  document.querySelectorAll("[data-score-notify-btn]").forEach(btn => {
+    if (!supported) {
+      btn.classList.add("hidden");
+      return;
+    }
+    btn.classList.remove("hidden");
+    if (scoreNotifySubscribed) {
+      btn.textContent = "🔔 Puan Bildirimi: Açık";
+      btn.classList.add("push-active-btn");
+    } else {
+      btn.textContent = "🔕 Puan Bildirimi";
+      btn.classList.remove("push-active-btn");
+    }
+  });
+}
+
+async function refreshScoreNotifyUI() {
+  const myId = currentScoreNotifyMemberId();
+  if (!myId || !("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) {
+    scoreNotifySubscribed = false;
+    updateScoreNotifyButtons();
+    return;
+  }
+  try {
+    const reg = await getPushRegistration();
+    const sub = reg ? await reg.pushManager.getSubscription().catch(() => null) : null;
+    if (sub && Notification.permission === "granted") {
+      const r = await fetch(PUSH_API + "/prefs", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ endpoint: sub.endpoint })
+      });
+      const res = await r.json().catch(() => ({}));
+      scoreNotifySubscribed = !!(res.subscribed && res.scoreNotify && res.memberId === myId);
+    } else {
+      scoreNotifySubscribed = false;
+    }
+  } catch {
+    scoreNotifySubscribed = false;
+  }
+  updateScoreNotifyButtons();
+}
+
+async function toggleScoreNotify(statusId = "memberScoreNotifyStatus") {
+  const myId = currentScoreNotifyMemberId();
+  if (!myId) {
+    setStatus(statusId, "Puan bildirimi için giriş yapmalısın.", "err");
+    return;
+  }
+  const btns = [ $("memberScoreNotifyBtn"), ...document.querySelectorAll("[data-score-notify-btn]") ].filter(Boolean);
+  btns.forEach(b => { b.disabled = true; });
+  setStatus(statusId, scoreNotifySubscribed ? "Puan bildirimi kapatılıyor..." : "Abone olunuyor...");
+
+  try {
+    const reg = await getPushRegistration();
+    if (!reg) throw Error("Service Worker başlatılamadı.");
+    await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+
+    if (scoreNotifySubscribed) {
+      if (sub) {
+        const r = await fetch(PUSH_API + "/prefs", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: sub.endpoint, scoreNotify: false })
+        });
+        const res = await r.json().catch(() => ({}));
+        if (!r.ok && r.status !== 404) throw Error(res.error || "Abonelik güncellenemedi.");
+      }
+      scoreNotifySubscribed = false;
+      setStatus(statusId, "Puan bildirimleri kapatıldı.", "ok");
+    } else {
+      const cfgRes = await fetch(PUSH_API + "/config", { cache: "no-store" });
+      const cfg = await cfgRes.json().catch(() => ({}));
+      if (!cfg.configured || !cfg.publicKey) {
+        throw Error("Worker ayarlarında VAPID anahtarları tanımlı değil.");
+      }
+      const perm = await Notification.requestPermission();
+      if (perm !== "granted") throw Error("Tarayıcı bildirim izni verilmedi.");
+      if (!sub) {
+        sub = await reg.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: urlB64ToUint8(cfg.publicKey)
+        });
+      }
+      const r = await fetch(PUSH_API + "/subscribe", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subscription: sub.toJSON(),
+          memberId: myId,
+          scoreNotify: true
+        })
+      });
+      const res = await r.json().catch(() => ({}));
+      if (!r.ok) throw Error(res.error || "Abonelik kaydedilemedi.");
+      scoreNotifySubscribed = true;
+      setStatus(statusId, "Puan bildirimlerine abone oldun ✓", "ok");
+    }
+    await refreshScoreNotifyUI();
+    await refreshPushUI();
+  } catch (e) {
+    setStatus(statusId, e.message, "err");
+  } finally {
+    btns.forEach(b => { b.disabled = false; });
+  }
+}
+
+$("memberScoreNotifyBtn")?.addEventListener("click", () => toggleScoreNotify("memberScoreNotifyStatus"));
+window.isScoreNotifySubscribed = () => scoreNotifySubscribed;
+window.refreshScoreNotifyUI = refreshScoreNotifyUI;
+window.toggleScoreNotify = toggleScoreNotify;
 
 /* === CHANGELOG (YENİLİKLER & GÜNCELLEME GEÇMİŞİ) === */
 function markChangelogSeen() {
@@ -619,6 +766,7 @@ async function loadChangelog() {
     if (!scoreboardLoaded) await loadData(); else render();
     await Promise.all([loadMemberTags(), loadPolls(), loadLogs(), loadChangelog()]);
     refreshPushUI();
+    refreshScoreNotifyUI();
   } else {
     updateAuthGateUI();
     await loadRosterForLogin();

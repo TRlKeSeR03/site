@@ -143,6 +143,9 @@ async function loadData() {
     $("members").innerHTML = '<p class="empty">Veriler yüklenemedi.</p>';
   }
 }
+window.loadData = loadData;
+window.canEditScores = canEditScores;
+window.getScoreboardData = () => ({ data, catSign, catWeight, fmtNum });
 
 function catSign(c) {
   return (c.type === "negative" || c.polarity === "negative") ? -1 : 1;
@@ -171,14 +174,19 @@ function render() {
     return;
   }
   const memberAuth = getMemberAuth();
+  const scoreNotifOn = typeof window.isScoreNotifySubscribed === "function" && window.isScoreNotifySubscribed();
   host.innerHTML = ms.map(m => {
+    const isMyCard = (isAdmin && isAdminMember(m)) || (!!memberAuth && memberAuth.memberId === m.id);
     const canEditPp = isAdmin || (memberAuth && memberAuth.memberId === m.id);
     const hasBanner = !!(m.banner && m.banner.v);
     const bannerStyle = hasBanner
       ? ` style="--member-banner:url('${BANNER_API}/${encodeURIComponent(m.id)}?v=${encodeURIComponent(m.banner.v)}')"`
       : "";
+    const scoreNotifBtn = isMyCard
+      ? `<button type="button" class="small${scoreNotifOn ? " push-active-btn" : ""}" data-score-notify-btn="1">${scoreNotifOn ? "🔔 Puan Bildirimi: Açık" : "🔕 Puan Bildirimi"}</button>`
+      : "";
     const bar = canEditPp
-      ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}<button type="button" class="small" data-banner-upload="${esc(m.id)}">Arka Plan</button>${hasBanner ? `<button type="button" class="small" data-banner-remove="${esc(m.id)}">Arka Plan Kaldır</button>` : ""}${isAdmin ? `<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div>`
+      ? `<div class="member-admin-bar"><button type="button" class="small" data-pp-upload="${esc(m.id)}">📷 PP Ekle / Değiştir</button>${m.avatar ? `<button type="button" class="small" data-pp-remove="${esc(m.id)}">PP Kaldır</button>` : ""}<button type="button" class="small" data-banner-upload="${esc(m.id)}">Arka Plan</button>${hasBanner ? `<button type="button" class="small" data-banner-remove="${esc(m.id)}">Arka Plan Kaldır</button>` : ""}${scoreNotifBtn}${isAdmin ? `<button type="button" class="small" style="color:#ff8d8d" data-remove-member="${esc(m.id)}">Üyeyi sil</button>` : ""}</div>`
       : "";
     return `<details class="member${hasBanner ? " has-banner" : ""}"${bannerStyle}><summary class="member-head"><div class="member-summary"><span class="member-chevron">▶</span>${avatarHtml(m)}<span class="member-name">${esc(m.name)}</span>${memberTagHtml(m.id)}</div><div class="right"><span class="member-total">TOPLAM ${fmtNum(total(m))}</span></div></summary><div class="member-details">${bar}${data.categories.length ? data.categories.map(c => `<div class="category-row"><div class="category-name">${esc(c.name)}<span class="category-kind">${catSign(c) < 0 ? "−" : "+"}${fmtNum(catWeight(c))} puan</span></div><div class="controls">${canEditScores() ? `<button type="button" class="minus" data-score="-1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan azalt">−</button>` : ""}<span class="value">${Number(m.scores?.[c.id]) || 0}</span>${canEditScores() ? `<button type="button" class="plus" data-score="1" data-member="${esc(m.id)}" data-cat="${esc(c.id)}" aria-label="${esc(c.name)} puan artır">+</button>` : ""}</div></div>`).join("") : '<p class="empty">Henüz kategori yok.</p>'}</div></details>`;
   }).join("");
@@ -210,6 +218,10 @@ function render() {
   host.querySelectorAll("[data-banner-remove]").forEach(b => b.onclick = async () => {
     const m = data.members.find(x => x.id === b.dataset.bannerRemove);
     await removeBannerForMember(m);
+  });
+
+  host.querySelectorAll("[data-score-notify-btn]").forEach(b => b.onclick = async () => {
+    if (typeof window.toggleScoreNotify === "function") await window.toggleScoreNotify("publicStatus");
   });
 
   host.querySelectorAll("[data-score]").forEach(b => b.onclick = () => {
@@ -556,6 +568,7 @@ function renderCategories() {
   syncMemberAndPollSelects();
   renderPendingScoreNotes();
   if (isAdmin) renderPermsList();
+  if (typeof window.syncEditScoreForm === "function") window.syncEditScoreForm();
 }
 
 $("search").addEventListener("input", render);
@@ -630,6 +643,8 @@ function showEditor(password, preloadedPins = null) {
   renderLogs();
   renderPolls();
   refreshOpenCommentsUI();
+  if (typeof window.refreshScoreNotifyUI === "function") window.refreshScoreNotifyUI();
+  if (typeof window.syncEditScoreForm === "function") window.syncEditScoreForm();
   setStatus("saveStatus", "Yönetici girişi doğrulandı ✓", "ok");
 }
 
@@ -744,6 +759,8 @@ $("disconnect").onclick = () => {
   renderLogs();
   renderPolls();
   refreshOpenCommentsUI();
+  if (typeof window.refreshScoreNotifyUI === "function") window.refreshScoreNotifyUI();
+  if (typeof window.syncEditScoreForm === "function") window.syncEditScoreForm();
   updateAuthGateUI();
   setStatus("authStatus", "");
 };
@@ -811,6 +828,7 @@ function updateMemberUI() {
 function openMemberModal() {
   syncMemberAndPollSelects();
   updateMemberUI();
+  if (typeof window.refreshScoreNotifyUI === "function") window.refreshScoreNotifyUI();
   $("memberModal").classList.remove("hidden");
   if (!getMemberAuth()) setTimeout(() => $("memberLoginPin").focus(), 40);
 }
@@ -854,6 +872,8 @@ $("memberLoginBtn").onclick = async () => {
     renderPolls();
     refreshOpenCommentsUI();
     loadData(); loadMemberTags(); loadPolls(); loadLogs(); loadChangelog();
+    if (typeof window.refreshScoreNotifyUI === "function") window.refreshScoreNotifyUI();
+    if (typeof window.syncEditScoreForm === "function") window.syncEditScoreForm();
     if (typeof window.reloadMedia === "function") window.reloadMedia();
   } catch (e) {
     setStatus("memberLoginStatus", e.message, "err");
@@ -902,6 +922,8 @@ $("memberLogoutBtn").onclick = () => {
   render();
   renderPolls();
   refreshOpenCommentsUI();
+  if (typeof window.refreshScoreNotifyUI === "function") window.refreshScoreNotifyUI();
+  if (typeof window.syncEditScoreForm === "function") window.syncEditScoreForm();
   if (typeof window.reloadMedia === "function") window.reloadMedia();
 };
 
